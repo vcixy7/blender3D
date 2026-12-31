@@ -12,12 +12,19 @@ const dl=(url,title,cls='btn small')=>`<a class="${cls}" href="${esc(url)}" down
 const tabLink=(url,label)=>`<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 const cover=i=>i>=12?`<div class="cover" aria-hidden="true" style="background-image:url(${group(i)[0].image});background-position:center;background-size:cover"><span>${num(i+1)}</span></div>`:`<div class="cover" aria-hidden="true" style="background-image:url(media/covers${Math.floor(i/4)+1}.webp);background-position:${i%2?'100%':'0'} ${i%4>=2?'100%':'0'}"><span>${num(i+1)}</span></div>`;
 const heading=(k,h,p)=>`<div class="list"><div class="tagline">${k}</div><h1>${h}</h1><p>${p}</p></div>`;
+let protectNotebook=false;
 let L,M,R,S,W,where='',idx=-1,quiz,timeout,local=true;
 const blank=()=>({version:1,last:null,step:{},fav:{},notes:{},test:{},done:{},practice:{},due:{},quiz:[]});
 const group=n=>L.filter(l=>l.mod===n),total=ls=>ls.filter(l=>S.done[l.id]).length;
 const progress=()=>`<div class="progress"><span>${total(L)} de ${L.length} aulas</span>${bar(total(L),L.length)}<strong>${Math.round(total(L)*100/L.length)}%</strong></div>`;
 const notice=t=>{$('#toast').textContent=t;clearTimeout(timeout);timeout=setTimeout(()=>$('#toast').textContent='',3500)};
-function save(){try{localStorage.setItem(key,JSON.stringify(S));local=true}catch{local=false;notice('Seu navegador bloqueou o salvamento. Faça um backup no Caderno.');}}
+function save(){try{
+ if(protectNotebook){
+  const previous=localStorage.getItem(key);
+  if(previous!==null)localStorage.setItem(key+'.recuperacao.'+Date.now(),previous);
+  protectNotebook=false;
+ }
+ localStorage.setItem(key,JSON.stringify(S));local=true}catch{local=false;notice('Seu navegador bloqueou o salvamento. Faça um backup no Caderno.');}}
 function pop(title,html,large=false){$('#dt').textContent=title;$('#db').innerHTML=html;dlg.classList.toggle('large',large);if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 dlg.onclose=()=>{$('#db').innerHTML=''};
 dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
@@ -25,7 +32,7 @@ const labels={inicio:'Início',aulas:'Aulas',praticas:'Práticas',atalhos:'Atalh
 function render(){
  releaseLocal();
  if(dlg.open)dlg.close();
- let [page='inicio',arg]=location.hash.slice(1).split('/');where=(page==='aula'||labels[page])?page:'inicio';idx=arg===undefined?-1:Number(arg);
+ let [page='inicio',arg]=location.hash.slice(1).split('/');where=(page==='aula'||Object.prototype.hasOwnProperty.call(labels,page))?page:'inicio';idx=/^\d+$/.test(arg)?Number(arg):-1;
  if(where==='aula'&&!L[idx])where='aulas';
  $('nav').innerHTML=Object.entries(labels).map(([k,v])=>link(ico(k)+' '+v,'#'+k,(where==='aula'?'aulas':where)===k?'active':'')).join('');
  $('#tools').innerHTML=`<button id="find" data-act="search" aria-label="Buscar no curso">${ico('busca')}<span>Buscar</span><kbd>Ctrl K</kbd></button><button id="avatar" data-act="perfil" aria-label="Rotina de estudo">3D</button>`;
@@ -44,7 +51,7 @@ function entry(l){return link(`<span class="mono ${S.done[l.id]?'done':''}">${S.
 const choose=(id,items,label)=>`<select aria-label="${label}" id="${id}">${items.map((t,i)=>`<option value="${i?t:''}">${t}</option>`).join('')}</select>`;
 const search=(ph='Buscar aula ou técnica')=>`<input id="filter" type="search" placeholder="${ph}" aria-label="${ph}">`;
 const empty='<p class="box">Nada encontrado. Tente outra palavra ou remova um filtro.</p>';
-const findL=(q,l)=>norm([l.title,M[l.mod].name,l.goal,...l.steps.map(s=>s.do)].join(' ')).includes(norm(q));
+const findL=(q,l)=>norm([l.title,M[l.mod].name,l.goal,...l.steps.flatMap(s=>[s.heading,s.do,s.check,s.alt])].join(' ')).includes(norm(q));
 function lessons(){
  main.innerHTML=`<div class="column"><div class="spread">${heading('Formação em Blender','Todas as aulas','Estude no seu ritmo. O tempo indicado cobre a primeira prática de cada aula.')}${progress()}</div><div class="row filters">${search()}${choose('filter2',['Todas as aulas','Em andamento','Concluídas','Salvas'],'Progresso')}</div><div class="stack" id="catalog"></div></div>`;
  function update(init=false){let q=$('#filter').value,f=$('#filter2').value;
@@ -65,21 +72,128 @@ const videos=['demo1','demo2','demo3','demo4','demo5','','','','porta','','lia/l
 const fileId=f=>files.findIndex(x=>f==='files/'+x+'.blend');
 function fileLink(f){let i=fileId(f);return `<div class="list">${dl(f,fileNames[i]+' · .blend')}<small>${fileInfo[i]}</small></div>`}
 const notesField=l=>`<div class="list"><label for="note"><strong>Notas desta aula</strong></label><textarea id="note" placeholder="Qual foi o erro? Como você o corrigiu? O que vai tentar amanhã?">${esc(S.notes[l.id])}</textarea><small id="saved">${local?'Salvo neste navegador':'Salvamento local indisponível'}</small></div>`;
+function stepReference(lesson,p){
+ const step=lesson.steps[p],img=step.image||lesson.image;
+ const options=[[p-1,'Anterior'],[p,'Neste passo'],[lesson.steps.length-1,'Fim da aula']];
+ const unique=new Set([img]);
+ const choices=options.filter(([q,label])=>{
+  if(label==='Neste passo')return true;
+  const src=lesson.steps[q]?.image;
+  if(!src||unique.has(src))return false;
+  unique.add(src);return true;
+ });
+ return `<section class="stepReference list">
+ ${choices.length>1?`<div class="row" role="group" aria-label="Comparar referências">${choices.map(([q,label])=>`<button class="small" data-act="refStep" data-val="${q}" aria-pressed="${p===q}">${label}</button>`).join('')}</div>`:''}
+ <div class="list" id="refView" aria-live="polite">${referenceImage(lesson,p)}</div>
+ ${act('Comparar com minha captura','compareStep','small plain')}</section>`;
+}
+function referenceImage(lesson,q){
+ const step=lesson.steps[q],img=step.image||lesson.image;
+ const caption=step.image?'Apoio visual · Passo '+(q+1)+' · '+(step.heading||lesson.title):'Referência geral da aula · '+lesson.title;
+ return `<small>${esc(caption)}</small><button class="art" data-act="zoom" data-val="${esc(img)}" aria-label="Ampliar referência"><img alt="${esc(caption)}" src="${esc(img)}"><span>${ico('zoom')}</span></button>`;
+}
+function changeReference(button,q){
+ const lesson=L[idx];
+ if(!lesson?.steps[q])return;
+ button.parentElement.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el===button)));
+ $('#refView').innerHTML=referenceImage(lesson,q);
+}
+function compareCapture(){
+ const ref=$('#refView img');
+ pop('Compare com sua captura',`<div class="stack"><small>Escolha uma imagem de até 20 MB. Ela fica só nesta janela. Tente reproduzir o mesmo ângulo da referência.</small>
+ <label for="stepShot">Sua captura do Blender</label><input id="stepShot" type="file" accept="image/png,image/jpeg,image/webp">
+ <div class="shotPair"><div><strong>${esc(ref.alt)}</strong><img src="${esc(ref.src)}" alt="Referência do curso"></div><div><strong>Minha captura</strong><img id="shotPreview" hidden alt="Seu exercício"><p id="shotStatus" role="status">Aguardando imagem</p></div></div></div>`,true);
+ const input=$('#stepShot'),preview=$('#shotPreview'),status=$('#shotStatus');
+ let generation=0;
+ input.onchange=async()=>{
+  const file=input.files[0],id=++generation;
+  preview.hidden=true;preview.removeAttribute('src');
+  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024){
+   status.textContent='Selecione um PNG, JPEG ou WebP de até 20 MB.';return;
+  }
+  const src=URL.createObjectURL(file);
+  status.textContent='Abrindo imagem…';
+  try{
+   preview.src=src;await preview.decode();
+   if(id===generation&&preview.isConnected){preview.hidden=false;status.textContent=''}
+  }catch{if(id===generation)status.textContent='Imagem inválida. Exporte a captura novamente.'}
+  finally{URL.revokeObjectURL(src)}
+ };
+}
+
+// Projeções das caixas de 2 m. Cada par representa X e Z do centro, em metros.
+const boxStages=[
+ {title:'Apoie a primeira caixa',centers:[[0,1]],keys:['G','Z','1','Enter'],
+  action:'Abra cubo_v001.blend. Use Ctrl+Shift+S e salve como caixas_v001.blend. Em Object Mode, selecione o cubo de 2 m. Com o ponteiro sobre a vista 3D, pressione uma tecla por vez para subir 1 m.',
+  check:'A base toca a grade. O centro fica a 1 m do chão, metade da altura.',
+  help:'Abra N › Item. Em Location, deixe X e Y em 0 e Z em 1. Confira se Dimensions mostra 2 m nos três eixos.'},
+ {title:'Faça uma fileira',centers:[[0,1],[2,1]],keys:['Shift+D','X','2','Enter'],
+  action:'Com a primeira caixa selecionada, duplique e desloque a cópia 2 m para a direita no eixo X. Mantenha a cópia selecionada.',
+  check:'Duas caixas lado a lado, sem fresta. Os centros ficam a uma largura de distância.',
+  help:'Se apertou Esc após duplicar, a cópia pode estar sobre a original. Conte os cubos no Outliner. Com dois cubos, selecione a cópia e ajuste Location para X 2, Y 0, Z 1. Com um só, use Object › Duplicate Objects antes de ajustar.'},
+ {title:'Empilhe a terceira caixa',centers:[[0,1],[2,1],[2,3]],keys:['Shift+D','Z','2','Enter'],
+  action:'Duplique a caixa da direita e suba a nova cópia 2 m no eixo Z. Orbite para conferir os encaixes. Salve com Ctrl+S.',
+  check:'Três cubos formam um degrau. O topo fica a 4 m do chão. Na vista de cima aparecem só dois quadrados, pois um cubo encobre o outro.',
+  help:'O valor 2 é o deslocamento. O centro da cópia sobe de 1 para 3 m. Para corrigir pelo painel N › Item, use Location X 2, Y 0, Z 3. Salve novamente.'}
+];
+function boxProjection(centers,view){
+ const project=([x,y,z])=>view===1?[120+x*40,200-z*40]:view===2?[120+x*40,120-y*40]:[122+38*x-21*y,208-12*x-12*y-38*z];
+ const pts=points=>points.map(p=>project(p).join(',')).join(' ');
+ const line=(a,b)=>`<polyline points="${pts([a,b])}" fill="none" stroke="#353e46"/>`;
+ const grid=view===1?line([-4,0,0],[6,0,0]):Array.from({length:11},(_,i)=>i-4).map(i=>line([-4,i,0],[6,i,0])+line([i,-4,0],[i,4,0])).join('');
+ const boxes=centers.map(([x,z],i)=>{
+  const colors=i===centers.length-1?['#ffb375','#b9552a','#ff873e']:['#b1d7cf','#41726f','#649e96'];
+  const faces=[[[x-1,-1,z+1],[x+1,-1,z+1],[x+1,1,z+1],[x-1,1,z+1]],
+   [[x-1,-1,z-1],[x-1,1,z-1],[x-1,1,z+1],[x-1,-1,z+1]],
+   [[x-1,-1,z-1],[x+1,-1,z-1],[x+1,-1,z+1],[x-1,-1,z+1]]];
+  return faces.map((f,j)=>view===0||(view===1?j===2:j===0)?`<polygon points="${pts(f)}" fill="${colors[j]}" stroke="#151c21" stroke-width="1.6" stroke-linejoin="round"/>`:'').join('');
+ });
+ // Na vista oblíqua a caixa à esquerda está mais próxima.
+ if(view===0)boxes.reverse();
+ return `<svg viewBox="0 0 320 240" role="img" aria-label="Esquema de ${centers.length} caixa(s), ${['vista oblíqua','vista frontal','vista superior'][view]}" style="width:100%;max-width:340px;margin:auto;background:#10151b;border-radius:12px">${grid}${boxes.join('')}</svg>`;
+}
+function boxLesson(stage=0,view=0){
+ const s=boxStages[stage];
+ return `<div class="list">
+ <div class="row" role="group" aria-label="Etapas das caixas">${boxStages.map((a,i)=>`<button class="small ${stage===i?'selected':''}" aria-pressed="${stage===i}" data-act="boxes" data-tab="stage" data-val="${i}" data-view="${view}">${['Apoiar','Duplicar','Empilhar'][i]}</button>`).join('')}</div>
+ <h3>${s.title}</h3><p>${rich(s.action)}</p>
+ <div class="row">${s.keys.map(k=>'<kbd>'+k+'</kbd>').join(' → ')}</div>
+ ${boxProjection(s.centers,view)}
+ <div class="row" role="group" aria-label="Vista do esquema">${['Em 3D','Frente','Topo'].map((label,i)=>`<button class="small ${view===i?'selected':''}" aria-pressed="${view===i}" data-act="boxes" data-tab="view" data-val="${stage}" data-view="${i}">${label}</button>`).join('')}</div>
+ <small>Esquema em metros · A caixa em laranja é a selecionada. No Blender, procure o contorno laranja.</small>
+ <div class="success"><strong>Confira no Blender</strong>${s.check}</div>
+ <details class="tip"><summary>Como corrigir pelo painel?</summary><p>${rich(s.help)}</p></details>
+ ${stage<2?act('Avançar · '+boxStages[stage+1].title,'nextBox','',stage+1):
+ `<h3>Agora inverta o degrau</h3><p>Sem duplicar, mova a caixa superior para cima da esquerda. Qual é o deslocamento em X?</p>
+ <div class="row">${[-2,0,2].map(x=>act(x+' m','boxAnswer','small',x)).join('')}</div><p role="status" id="boxResult"></p>
+ <details class="tip"><summary>Conferir depois de tentar</summary><p>Use <kbd>G</kbd> → <kbd>X</kbd> → <kbd>-</kbd> → <kbd>2</kbd> → <kbd>Enter</kbd>. Em Location, confira X 0, Y 0 e Z 3. Salve uma cópia como caixas_v002.blend. Para a aula 2, volte ao cubo_v001.blend.</p>${boxProjection([[0,1],[2,1],[0,3]],1)}</details>`}
+ </div>`;
+}
+function firstBuild(){
+ return `<details class="box" open><summary>Caixas do Mercado Lua · opcional · +5 min</summary>
+ <div class="inner stack"><p>Monte o estoque da loja da Lia com três cubos. O exercício usa uma cópia e o mapa de teclas padrão do Blender.</p>
+ <div id="firstBuild" tabindex="-1">${boxLesson()}</div></div></details>`;
+}
+function delivery(l){
+ const goal=`<div class="success"><strong>Critério de entrega</strong>${rich(l.test)}</div>`;
+ return l.id===0?goal:`<details class="tip"><summary>Conferir o resultado depois de tentar</summary>${goal}</details>`;
+}
+
 function study(){
- let l=L[idx],m=M[l.mod],a=group(l.mod),p=S.step[idx]??0,n=l.steps.length,s=l.steps[p],end=p===n,img=s?.image||l.image;
+ let l=L[idx],m=M[l.mod],a=group(l.mod),p=S.step[idx]??0,n=l.steps.length,s=l.steps[p],end=p===n,bench=lessonBench(idx,p);
  S.last=idx;S.step[idx]=p;save();
  let links=[l.file,...(l.other||[])].filter(Boolean);
  main.innerHTML=`<div class="path"><a href="#aulas">Aulas</a> / <a href="#aulas/${l.mod}">${m.name}</a> / ${num(idx+1)}</div><div class="lesson"><div class="column">
- <section class="list"><div class="spread"><div class="meta">${ico('time',16)} ${l.mins} min <i></i> ${m.level} ${S.done[idx]?'<strong class="done">Concluída</strong>':''}</div>${act(ico('save',17,!!S.fav[idx])+(S.fav[idx]?'Salva':'Salvar aula'),'fav','small '+(S.fav[idx]?'selected':''))}</div><h1>${esc(l.title)}</h1><p>${rich(l.goal)}</p></section>
+ <section class="list"><div class="spread"><div class="meta">${ico('time',16)} ${l.mins} min <i></i> ${m.level} ${S.done[idx]?'<strong class="done">Concluída</strong>':''}</div>${act(ico('save',17,!!S.fav[idx])+(S.fav[idx]?'Salva':'Salvar aula'),'fav','small '+(S.fav[idx]?'selected':''))}</div><h1>${esc(l.title)}</h1><p>${rich(l.goal)}</p>${idx===0?'<small>Depois de salvar, escolha Fazer desafio para montar as três caixas da loja da Lia em mais 5 minutos.</small>':''}</section>
  <section class="panel stack" id="stage">
  <div class="spread"><span class="tagline">${end?'Prática independente':'Passo '+(p+1)+' de '+n}</span>${act('Onde clicar?','layout','plain')}</div>
  <div class="segments">${[...l.steps,{}].map((step,j)=>`<button type="button" title="${j===n?'Desafio':'Passo '+(j+1)}" aria-label="${j===n?'Desafio':'Passo '+(j+1)}" data-act="step" class="${j<p?'seen':j===p?'here':''}" data-val="${j}"></button>`).join('')}</div>
  ${!end?`${s.heading?'<h2>'+esc(s.heading)+'</h2>':''}<p class="read">${rich(s.do)}</p>
- ${idx===0&&p<2?mapHTML():`<button class="art" data-act="zoom" data-val="${img}" aria-label="Ampliar referência"><img alt="Referência visual para ${esc(l.title)}" src="${img}"><span>${ico('zoom')}</span></button>`}
+ ${idx===0&&p<2?mapHTML():bench!==undefined?benchHTML(bench):stepReference(l,p)}
  ${l.video?`<div class="spread"><small>Estudo de referência · ${fileNames[videos.indexOf(l.video.slice(6,-4))]||'Movimento'}</small>${act(ico('video')+'Ver movimento','movie','small',l.video)}</div>`:''}
  <div class="success"><strong>O que observar</strong>${rich(s.check)}</div>
  <details class="tip"><summary>Não consegui. O que posso tentar?</summary><p>${rich(s.alt)}</p></details>`:
- `<h2>Agora, sem copiar</h2><p class="read">${rich(l.challenge)}</p><div class="success"><strong>Critério de entrega</strong>${rich(l.test)}</div>${reviewLabels.map((label,j)=>`<label class="check"><input type="checkbox" data-test="${j}" ${(S.test[idx]||[])[j]?'checked':''} ${S.done[idx]?'disabled':''}>${label}</label>`).join('')}${S.done[idx]?act('Reabrir para praticar','reopen','plain'):'<small>Confirme os três itens para concluir.</small>'}`}
+ `<h2>Agora, sem copiar</h2><p class="read">${rich(l.challenge)}</p>${delivery(l)}${idx===0?firstBuild():""}${reviewLabels.map((label,j)=>`<label class="check"><input type="checkbox" data-test="${j}" ${(S.test[idx]||[])[j]?'checked':''} ${S.done[idx]?'disabled':''}>${label}</label>`).join('')}${S.done[idx]?act('Reabrir para praticar','reopen','plain'):'<small>Confirme os três itens para concluir.</small>'}`}
  <div class="spread">${p?act('Voltar','step','',p-1):idx?link('Aula anterior','#aula/'+(idx-1),'btn small'):''}${!end?act(p+1<n?'Próximo passo':'Fazer desafio','step','primary',p+1):S.done[idx]?link(idx<L.length-1?'Próxima aula':'Ver meu caderno',idx<L.length-1?'#aula/'+(idx+1):'#caderno','btn primary'):'<button data-act="finish" id="finish" class="primary">Concluir aula</button>'}</div></section>
  ${practiceLink(l)}${toolsFor(l)}${academyLinks(l)}
  <section class="panel stack">${notesField(l)}</section>
@@ -89,10 +203,11 @@ function study(){
  <div class="twocol">${l.refs.map(ref).join('')}</div></section>
  </div><aside class="stack"><section class="panel stack"><span class="tagline">Módulo ${num(l.mod+1)}</span><h3>${m.name}</h3>${bar(total(a),a.length)}<small>${total(a)} de ${a.length} concluídas</small><div>${a.map(entry).join('')}</div><div class="hint"><strong>Entrega do módulo</strong>${m.test}</div></section><div class="panel list">${act(ico('caderno')+'Anotar uma dúvida','notear') }${act(ico('biblioteca')+'Materiais da aula','materials') }${link(ico('atalhos')+'Treinar atalhos','#atalhos','btn')}</div></aside></div>`;
  $('#note').oninput=e=>{S.notes[idx]=e.target.value;save();$('#saved').textContent=local?'Anotação salva neste navegador':'Faça um backup no Caderno'};
+ if(!end&&bench!==undefined)meshViewer();
  valid();
 }
 function valid(){if($('#finish'))$('#finish').disabled=![0,1,2].every(j=>S.test[idx]?.[j])}
-function gotoStep(p){S.step[idx]=p;study();$('#stage').scrollIntoView({block:'start'})}
+function gotoStep(p){if(!Number.isInteger(p)||p<0||p>L[idx].steps.length)return;S.step[idx]=p;study();$('#stage').scrollIntoView({block:'start'})}
 function finish(){if($('#finish')?.disabled)return;S.done[idx]=Date.now();S.due[idx]=Date.now()+2*day;save();study();let l=L[idx],a=group(l.mod),complete=total(a)===a.length;
  pop(complete?'Módulo concluído':'Aula concluída',`<div class="stack">${progress()}<h3>${esc(l.title)}</h3><p>${complete?'Antes de avançar, confira a entrega do módulo. '+M[l.mod].test:'Daqui a dois dias, tente o desafio de memória. Ele aparecerá no Caderno.'}</p>${idx<L.length-1?link('Próxima aula · '+L[idx+1].title,'#aula/'+(idx+1),'btn primary'):link('Rever minha produção','#caderno','btn primary')}${act('Parar por hoje','close')}</div>`)}
 
@@ -144,21 +259,30 @@ function notes(){
 }
 function download(name,type,content){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 function exportText(){download('Caderno-DIEP.txt','text/plain;charset=utf-8','ATELIÊ 3D · DIEP\n'+total(L)+' de '+L.length+' aulas concluídas\n\n'+practiceText()+L.filter(l=>S.notes[l.id]||l.id in S.step||S.fav[l.id]).map(l=>[num(l.id+1)+' · '+l.title,S.done[l.id]?'Concluída':'Em estudo','Critério de entrega · '+l.test,S.notes[l.id]||''].join('\n')).join('\n\n'))}
-let restoreData;
-async function restore(e){
- let f=e.target.files[0];if(!f)return;
- try{if(f.size>10000000)throw Error();let a=JSON.parse(await f.text()),b=blank();
- if(a.version!==1||!a.step||!a.notes||!a.test||!a.done||!a.fav||!a.due)throw Error();
+// Tanto a importação como a inicialização usam a estrutura v1.
+function readNotebook(a){
+ const b=blank();
+ if(a?.version!==1)throw Error('Versão incompatível');
+ for(const key of ['step','notes','test','done','fav','due']){
+  if(!a[key]||typeof a[key]!=='object'||Array.isArray(a[key]))throw Error('Caderno incompleto');
+ }
  for(let l of L){let i=l.id;
  if(Number.isInteger(a.step[i])&&a.step[i]>=0&&a.step[i]<=l.steps.length)b.step[i]=a.step[i];
  if(typeof a.notes[i]==='string')b.notes[i]=a.notes[i];
- if(Array.isArray(a.test[i]))b.test[i]=a.test[i].slice(0,3).map(Boolean);
+ if(Array.isArray(a.test[i]))b.test[i]=a.test[i].slice(0,3).map(v=>v===true);
  if(a.fav[i]===true)b.fav[i]=true;
  if(Number.isFinite(a.done[i])&&a.done[i]>0){b.done[i]=a.done[i];b.due[i]=Number.isFinite(a.due[i])?a.due[i]:Date.now()}
  }
  if(Number.isInteger(a.last)&&L[a.last])b.last=a.last;
  if(Array.isArray(a.quiz))b.quiz=a.quiz.filter(t=>typeof t==='string'&&/^\d+ de \d+ acertos$/.test(t)).slice(-20);
- b.practice=safePractice(a.practice);restoreData=b;pop('Usar este backup?',`<div class="stack"><p>O arquivo contém ${Object.keys(b.done).length} aulas concluídas. A importação substitui o caderno atual deste navegador.</p>${act('Substituir meu caderno','replace','primary')}${act('Cancelar','close')}</div>`)
+ b.practice=safePractice(a.practice);
+ return b;
+}
+let restoreData;
+async function restore(e){
+ let f=e.target.files[0];if(!f)return;
+ try{if(f.size>10000000)throw Error();let b=readNotebook(JSON.parse(await f.text()));
+ restoreData=b;pop('Usar este backup?',`<div class="stack"><p>O arquivo contém ${Object.keys(b.done).length} aulas concluídas. A importação substitui o caderno atual deste navegador.</p>${act('Substituir meu caderno','replace','primary')}${act('Cancelar','close')}</div>`)
  }catch{notice('Backup inválido. Escolha um arquivo JSON exportado pelo Ateliê.')}e.target.value='';
 }
 
@@ -181,6 +305,16 @@ document.addEventListener('click',e=>{
  case 'layout':pop('Onde clicar no Blender',mapHTML());break;
  case 'map':{let wrap=b.closest('.list');wrap.querySelectorAll('.map button').forEach(el=>el.classList.remove('on'));b.classList.add('on');wrap.querySelector('#explain').textContent=mapTips[n];break}
  case 'eye':$('#eyeText').textContent=eyeTxt[n];$('#eyeView').src='media/olho'+n+'.webp';b.parentElement.querySelectorAll('button').forEach(el=>el.classList.toggle('selected',el===b));break;
+ case 'refStep':changeReference(b,n);break;
+ case 'compareStep':compareCapture();break;
+ case 'boxes':case 'nextBox':{
+  const target=$('#firstBuild'),view=Number(b.dataset.view||0);
+  target.innerHTML=boxLesson(n,view);
+  if(t==='nextBox'){target.focus({preventScroll:true});target.scrollIntoView({block:'start'})}
+  else target.querySelector('[data-tab="'+b.dataset.tab+'"][aria-pressed="true"]').focus({preventScroll:true});
+  break
+ }
+ case 'boxAnswer':$('#boxResult').textContent=n===-2?'Isso! De X = 2 até X = 0, o deslocamento é −2 m. Faça a mudança no Blender e confira pela frente.':n===0?'Zero é a posição de chegada. Quanto falta percorrer a partir de X = 2?':'Com +2 m a caixa iria para a direita, até X = 4. Tente o sentido oposto.';break;
  case 'step':gotoStep(n);break;case 'fav':S.fav[idx]=!S.fav[idx];save();b.innerHTML=ico('save',17,S.fav[idx])+(S.fav[idx]?'Salva':'Salvar aula');b.classList.toggle('selected',S.fav[idx]);break;
  case 'materials':case 'external':$('#'+t).scrollIntoView();break;case 'notear':$('#note').focus();break;
  case 'finish':finish();break;case 'reopen':delete S.done[idx];delete S.test[idx];delete S.due[idx];gotoStep(0);break;
@@ -200,8 +334,15 @@ document.addEventListener('keydown',e=>{
  if(dlg.open||e.metaKey||e.ctrlKey||e.altKey||e.repeat||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
  if(where==='atalhos'&&quiz&&quiz.i<quiz.ids.length&&/^[abcd]$/i.test(e.key))answer(quiz.opts[e.key.toLowerCase().charCodeAt(0)-97]);
 });
-async function init(){let data=await (await fetch('curso.json')).json();L=data.lessons;M=data.mods;R=data.refs;W=data.work;
- S=blank();try{let old=JSON.parse(localStorage.getItem(key));if(old?.version===1)S={...S,...old}}catch{local=false}
+async function init(){const response=await fetch('curso.json');if(!response.ok)throw Error('Falha ao carregar curso.json');let data=await response.json();L=data.lessons;M=data.mods;R=data.refs;W=data.work;
+ S=blank();
+ try{
+  const old=localStorage.getItem(key);
+  if(old!==null)S=readNotebook(JSON.parse(old));
+ }catch{
+  local=false;protectNotebook=true;
+  notice('Falha ao ler o caderno anterior. O registro original será preservado. Importe seu backup no Caderno.');
+ }
  window.addEventListener('hashchange',render);render()}
 
 
@@ -346,7 +487,7 @@ function academy(){
  main.innerHTML=`<div class="column">
  ${heading('Formação profissional','Plano de formação','Comece sem experiência. Faça um projeto novo, traga evidência e revise. A trilha ampliada preserva as aulas e seu progresso anterior.')}
  <section class="panel stack"><h2>Comece hoje · primeira semana</h2><p>Use o Blender 4.5 LTS com as teclas padrão. Sessões de 25–60 minutos em dias úteis e uma prática maior quando tiver tempo. Não precisa comprar curso ou add-on antes de começar.</p>
- <div class="list">${[['Dia 1','Navegue, selecione e salve',0],['Dia 2','Mover, girar, escalar',1],['Dia 3','Construa o primeiro banco',2],['Dia 4','Cor e primeira imagem',3],['Dia 5','Refaça o banco sem guia e altere altura',2],['Dia 6','Cadeira com suas medidas',4],['Dia 7','Revisão de memória e anote um erro',0]].map(([d,t,id])=>link('<span class="mono">'+d+'</span><span class="grow">'+t+'</span><small>'+L[id].title+'</small>','#aula/'+id,'entry')).join('')}</div>
+ <div class="list">${[['Dia 1','Navegue, salve e empilhe três caixas',0],['Dia 2','Mover, girar, escalar',1],['Dia 3','Construa o primeiro banco',2],['Dia 4','Cor e primeira imagem',3],['Dia 5','Refaça o banco sem guia e altere altura',2],['Dia 6','Cadeira com suas medidas',4],['Dia 7','Revisão de memória e anote um erro',0]].map(([d,t,id])=>link('<span class="mono">'+d+'</span><span class="grow">'+t+'</span><small>'+L[id].title+'</small>','#aula/'+id,'entry')).join('')}</div>
  <div class="row">${link(ico('play',16,true)+'Iniciar ou retomar','#aula/'+resume(),'btn primary')}${link('Treino de atalhos','#atalhos','btn')}</div></section>
  <section class="panel stack"><div class="spread"><h2>Meta de prática · 1.200 h</h2><small>Estimativa total, não garantia de domínio</small></div><p>As aulas guiadas somam ${Math.round(L.reduce((a,l)=>a+l.mins,0)/60)} h estimadas. Complete o restante com reconstruções independentes, variações, estudos de vida real e projetos, ajustando o ritmo ao seu trabalho.</p>
  ${academyGroups.map(([t,from,to,h])=>`<div class="list"><div class="spread"><strong>${t}</strong><small>${h} h</small></div>${bar(h,200)}${link('Rever fundamentos','#aula/'+from,'link orange')}</div>`).join('')}
@@ -354,10 +495,7 @@ function academy(){
  <section class="panel stack"><h2>Aprofundamentos por competência</h2><p>Use depois dos módulos introdutórios correspondentes. Aulas de ANATOMIA, PBR, RIG e CINEMA incluem testes e critérios de saída.</p><div class="grid">${M.slice(12).map((m,i)=>link(cover(i+12)+`<div class="in"><h3>${m.name}</h3><p>${m.goal}</p><small>${group(i+12).length} aulas · ${m.level}</small></div>`,'#aulas/'+(i+12),'card')).join('')}</div></section>
  <section class="panel stack"><div class="spread"><h2>Bancada interativa de malha</h2><small>Geometria extraída do .blend</small></div>
  <p>Compare o cilindro sem suporte e com suporte. Depois abra os três defeitos do laboratório. Arraste o modelo com mouse ou toque e use os controles de rotação por teclado.</p>
- <div class="row filters"><label for="modelChoice">Peça</label><select id="modelChoice"><option value="A_Sem_suporte">A · Sem suporte</option><option value="B_Com_suporte">B · Com suporte</option><option value="C_NAO_MANIFOLD_abertura">C · Abertura</option><option value="D_FACE_DUPLICADA">D · Face sobreposta</option><option value="E_NORMAL_INVERTIDA">E · Normal invertida</option></select>
- <label for="meshVariant">Visualizar</label><select id="meshVariant"><option value="control">Malha de controle</option><option value="surface">Superfície subdividida</option></select><label class="check"><input id="meshWire" type="checkbox" checked> Arestas</label></div>
- <canvas id="meshCanvas" width="900" height="480" tabindex="0" aria-label="Visualizador de malha 3D. Setas rotacionam a peça."></canvas><div class="spread"><small id="meshStats">Carregando malha…</small><button id="meshReset">Restaurar rotação</button></div>
- <div id="meshHint" class="tip">Dica: observe os anéis de suporte primeiro.</div>
+ ${benchHTML()}
  <details class="box"><summary>Revelar diagnóstico</summary><div class="inner list"><p>C apresenta uma abertura. D tem pontos duplicados e uma face sobreposta. E tem uma face orientada ao contrário. Uma renderização pode ocultar esses defeitos: prove a causa no Blender com as ferramentas adequadas.</p><p>A falta de suporte do cilindro A arredonda as bordas; B mantém melhor a superfície das tampas. Não existe uma topologia única para todos os objetos.</p></div></details>
  ${dl('files/17_Diagnostico_malha.blend','Abrir bancada no Blender')}${link('Aula completa de diagnóstico','#aula/86','btn primary')}</section>
  <section class="panel stack"><h2>Desafios para recuperar de memória</h2><p>Ao concluir o conteúdo correspondente, faça um desafio sem abrir o projeto anterior. Se falhar, revise uma técnica e tente de novo após dois dias. Registre a evidência no Caderno.</p>
@@ -368,27 +506,121 @@ function academy(){
  function glossaryFilter(){const q=norm($('#glossQuery').value);$('#glossList').innerHTML=glossary.filter(a=>norm(a.join(' ')).includes(q)).map(([t,d])=>'<div class="box list"><strong>'+esc(t)+'</strong><p>'+esc(d)+'</p></div>').join('')||empty}
  $('#glossQuery').oninput=glossaryFilter;glossaryFilter();meshViewer();
 }
+// A bancada da Academia e os passos de diagnóstico usam a mesma geometria.
+const meshCases = [
+ ['A_Sem_suporte','A · Sem suporte','Alterne entre controle e subdivisão. Observe o arredondamento das tampas.'],
+ ['B_Com_suporte','B · Com suporte','Compare com A no mesmo ângulo. Os anéis próximos das tampas preservam o contorno.'],
+ ['C_NAO_MANIFOLD_abertura','C · Abertura','Veja o topo. Fechar a abertura com F acrescenta uma face e preserva os oito vértices.'],
+ ['D_FACE_DUPLICADA','D · Face sobreposta','Olhe por baixo. A cópia da base ocupa o mesmo lugar. Após unir os quatro pares, elimine a face extra se necessário.'],
+ ['E_NORMAL_INVERTIDA','E · Normal invertida','Observe a face frontal. Recalcular as normais com Shift+N muda a orientação sem alterar as contagens.']
+];
+function lessonBench(id,step){
+ if(id===86)return [2,2,3,4,2,2][step];
+ if(id===87&&step<3)return step===0?0:1;
+ return undefined;
+}
+function benchHTML(start=0){
+ return `<div class="meshBench list">
+ <div class="row filters"><label for="modelChoice">Peça</label><select id="modelChoice">${meshCases.map(([id,title],i)=>`<option value="${id}" ${i===start?'selected':''}>${title}</option>`).join('')}</select>
+ <label class="check"><input id="meshWire" type="checkbox" checked> Arestas</label></div>
+ <div class="meshTabs" role="group" aria-label="Comparar sem mudar a rotação"><button type="button" id="meshBefore" aria-pressed="true">Original</button><button type="button" id="meshAfter" aria-pressed="false">Resultado</button></div>
+ <canvas id="meshCanvas" width="900" height="480" tabindex="0" aria-label="Malha em 3D. Arraste ou use as setas para rotacionar."></canvas>
+ <div class="spread"><small aria-live="polite" id="meshStats">Carregando malha…</small><button type="button" class="small" id="meshReset">Restaurar rotação</button></div>
+ <div id="meshHint" class="tip"></div><small>Arraste ou use as setas. Os estados corrigidos de C, D e E são simulações locais. O arquivo .blend permanece intacto.</small>
+ </div>`;
+}
+// Nos três cubos de estudo os oito primeiros pontos são os cantos em ordem.
+// Uma única referência fechada permite conferir contagem, oclusão e orientação.
+function cubeTarget(control){
+ const v=control.v.slice(0,8);
+ const f=[[3,2,1,0],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]];
+ const e=[];
+ for(let i=0;i<4;i++)e.push([i,(i+1)%4],[i+4,(i+1)%4+4],[i,i+4]);
+ return {v,f,e};
+}
+let meshRequest;
+function loadMeshes(){
+ if(!meshRequest)meshRequest=fetch('media/academia/malhas.json').then(r=>{
+  if(!r.ok)throw Error('malhas.json');
+  return r.json();
+ }).catch(error=>{meshRequest=null;throw error});
+ return meshRequest;
+}
 function meshViewer(){
- const c=$('#meshCanvas'),model=$('#modelChoice'),variant=$('#meshVariant'),wire=$('#meshWire');if(!c||!c.getContext)return;
- const ctx=c.getContext('2d');let data=null,yaw=.63,pitch=.35,drag=null;
- const info={'A_Sem_suporte':'Sem anéis próximos às extremidades. Compare malha e superfície.', 'B_Com_suporte':'Anéis de suporte próximos às tampas. Compare raio do canto.', 'C_NAO_MANIFOLD_abertura':'Inspecione o topo e a conectividade.', 'D_FACE_DUPLICADA':'A sobreposição pode parecer idêntica visualmente. Inspecione contagem e conectividade no Blender.', 'E_NORMAL_INVERTIDA':'A face errada está no exterior. Use Face Orientation no Blender.'};
- function draw(){
-  if(!data)return;const item=data[model.value],m=item[variant.value]||item.control;
-  const ca=Math.cos(yaw),sa=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),s=Math.min(c.width,c.height)*.27;
-  const pos=m.v.map(([x,y,z])=>{const px=x*ca-y*sa,py=x*sa+y*ca;return [c.width/2+px*s,c.height/2-(z*cp-py*sp)*s,py*cp+z*sp]});
-  ctx.fillStyle='#161b20';ctx.fillRect(0,0,c.width,c.height);
-  const faces=m.f.map(f=>({f,d:f.reduce((a,i)=>a+pos[i][2],0)/f.length})).sort((a,b)=>b.d-a.d);
-  for(const {f} of faces){const [a,b,d]=f.map(i=>pos[i]);if(!d)continue;let nx=(b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0]);ctx.beginPath();f.forEach((i,j)=>j?ctx.lineTo(pos[i][0],pos[i][1]):ctx.moveTo(pos[i][0],pos[i][1]));ctx.closePath();ctx.fillStyle=nx>0?'#557d8d':'#345262';ctx.fill();if(wire.checked){ctx.strokeStyle='#b6d5df';ctx.lineWidth=variant.value==='surface'?.45:1.35;ctx.stroke()}}
-  $('#meshStats').textContent=m.v.length+' vértices · '+m.f.length+' faces · '+m.e.length+' arestas'+(variant.value==='surface'&&!item.surface?' · sem modificador de subdivisão':'');
-  $('#meshHint').textContent=info[model.value];
+ const c=$('#meshCanvas');
+ if(!c)return;
+ const model=$('#modelChoice'),wire=$('#meshWire'),stats=$('#meshStats'),hint=$('#meshHint');
+ const before=$('#meshBefore'),after=$('#meshAfter'),reset=$('#meshReset');
+ const ctx=c.getContext?.('2d');
+ let data,drag,yaw,pitch,result=false,frame;
+ const current=()=>meshCases.findIndex(([id])=>id===model.value);
+ function fail(){
+  if(!c.isConnected)return;
+  stats.textContent='Prévia indisponível. Abra o laboratório .blend nos materiais.';
+  for(const item of [model,wire,before,after,reset])item.disabled=true;
  }
+ if(!ctx){fail();return}
+ function draw(){
+  frame=null;
+  if(!data||!c.isConnected)return;
+  const i=current(),item=data[model.value],defect=i>=2;
+  const m=result?(item.surface||cubeTarget(item.control)):item.control;
+  const ca=Math.cos(yaw),sa=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),s=c.height*.33;
+  // Profundidade positiva para longe. Um ângulo positivo revela a tampa.
+  const pos=m.v.map(([x,y,z])=>{
+   const px=x*ca-y*sa,py=x*sa+y*ca;
+   return [c.width/2+px*s,c.height/2-(z*cp+py*sp)*s,py*cp-z*sp];
+  });
+  ctx.fillStyle='#161b20';ctx.fillRect(0,0,c.width,c.height);
+  const faces=m.f.map((f,index)=>({f,index,d:f.reduce((a,k)=>a+pos[k][2],0)/f.length})).sort((a,b)=>b.d-a.d||a.index-b.index);
+  for(const {f,index} of faces){
+   const [a,b,d]=f.map(k=>pos[k]);
+   if(!d)continue;
+   const front=(b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0])<0;
+   const duplicate=i===3&&!result&&index===6;
+   ctx.beginPath();
+   f.forEach((k,j)=>j?ctx.lineTo(pos[k][0],pos[k][1]):ctx.moveTo(pos[k][0],pos[k][1]));
+   ctx.closePath();
+   ctx.fillStyle=duplicate?'#c37631':i===4?(front?'#3c75cc':'#dc4747'):(front?'#557d8d':'#253b48');
+   ctx.fill();
+   if(wire.checked){ctx.strokeStyle='#b6d5df';ctx.lineWidth=(result&&!defect) ? 0.45 : 1.35;ctx.stroke()}
+  }
+  const counts=m.v.length+' vértices · '+m.e.length+' arestas · '+m.f.length+' faces';
+  if(stats.textContent!==counts)stats.textContent=counts;
+ }
+ function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
+ function select(show){
+  result=show;
+  const i=current(),defect=i>=2;
+  before.textContent=defect?'Antes':'Controle';
+  after.textContent=defect?'Após a correção':'Subdivisão';
+  before.setAttribute('aria-pressed',String(!show));after.setAttribute('aria-pressed',String(show));
+  hint.textContent=meshCases[i][2]+(i===3&&!show?' Laranja indica a cópia.':i===4?' Azul indica frente e vermelho indica verso.':'');
+  schedule();
+ }
+ function orient(){yaw=.55;pitch=current()===3?-.55:.52;schedule()}
+ model.onchange=()=>{orient();select(false)};
+ before.onclick=()=>select(false);after.onclick=()=>select(true);
+ wire.onchange=schedule;reset.onclick=orient;
  c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
- c.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.012;pitch=Math.max(-1.45,Math.min(1.45,pitch+(e.clientY-drag[1])*.012));drag=[e.clientX,e.clientY];draw()};
- c.onpointerup=c.onpointercancel=()=>drag=null;
- c.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();if(e.key==='ArrowLeft')yaw-=.15;if(e.key==='ArrowRight')yaw+=.15;if(e.key==='ArrowUp')pitch=Math.min(1.45,pitch+.15);if(e.key==='ArrowDown')pitch=Math.max(-1.45,pitch-.15);draw()};
- model.onchange=variant.onchange=wire.onchange=draw;
- $('#meshReset').onclick=()=>{yaw=.63;pitch=.35;draw()};
- fetch('media/academia/malhas.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{if(!c.isConnected)return;data=d;draw()}).catch(()=>{$('#meshStats').textContent='Falha ao carregar a geometria. Use o arquivo .blend.'});
+ c.onpointermove=e=>{
+  if(!drag)return;
+  yaw+=(e.clientX-drag[0])*.012;
+  pitch=Math.max(-1.45,Math.min(1.45,pitch+(e.clientY-drag[1])*.012));
+  drag=[e.clientX,e.clientY];schedule();
+ };
+ c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>drag=null;
+ c.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+  e.preventDefault();
+  if(e.key==='ArrowLeft')yaw-=.15;
+  if(e.key==='ArrowRight')yaw+=.15;
+  if(e.key==='ArrowUp')pitch=Math.min(1.45,pitch+.15);
+  if(e.key==='ArrowDown')pitch=Math.max(-1.45,pitch-.15);
+  schedule();
+ };
+ model.onchange();
+ loadMeshes().then(d=>{if(c.isConnected){data=d;schedule()}}).catch(fail);
 }
 function academyLinks(l){const ids=(l.mod<12?deepen[l.mod]||[]:[]).filter(n=>L[n]);return l.pos===group(l.mod).length-1&&ids.length?`<section class="box stack"><h3>Próximo nível deste tema</h3><p>Depois da entrega do módulo, abra estas aulas para aprofundar a técnica.</p>${ids.map(n=>entry(L[n])).join('')}</section>`:''}
 
