@@ -2,9 +2,9 @@
 
 ![Lia no Mercado Lua](media/hero.webp)
 
-Comece com o cubo inicial, construa o Mercado Lua e dirija um curta de suspense. A trilha interativa reúne **86 aulas em 12 módulos**, 328 etapas e 13 práticas de estúdio com mais 64 etapas. Há também 38 atalhos para treinar e 93 referências.
+Comece com o cubo inicial, construa o Mercado Lua e dirija um curta de suspense. A trilha interativa reúne **117 aulas em 18 módulos**, 523 etapas e 13 práticas de estúdio com mais 64 etapas. Há também 38 atalhos para treinar e 130 referências.
 
-[Baixar o curso inteiro](https://github.com/vcixy7/blender3D/archive/refs/heads/main.zip) · [Baixar os 16 modelos](./files/modelos.zip?raw=true) · [Abrir a apostila](./Blender_DIEP.pdf) · [Ver a virada da Lia](./media/pratica/virada.mp4?raw=true)
+[Baixar o curso inteiro](https://github.com/vcixy7/blender3D/archive/refs/heads/main.zip) · [Baixar os 17 modelos](./files/modelos.zip?raw=true) · [Abrir a apostila](./Blender_DIEP.pdf) · [Ver a virada da Lia](./media/pratica/virada.mp4?raw=true)
 
 ## Abrir o curso no computador
 
@@ -16,6 +16,10 @@ Comece com o cubo inicial, construa o Mercado Lua e dirija um curta de suspense.
 O site local funciona sem internet para as aulas, imagens, clipes e modelos incluídos. As referências externas exigem conexão e algumas são pagas. Os 11 vídeos locais são estudos visuais sem narração. Os modelos foram testados no Blender 4.3.2. A trilha também orienta quem usa 4.5 LTS com mapa de teclas padrão.
 
 **Transferência de progresso.** Na versão que você já usa, abra Caderno e escolha **Baixar backup**. Na outra versão use **Importar backup**. Cada endereço e navegador mantém seus próprios registros. As notas, revisões e avaliações não são enviadas para o GitHub. Guarde as cenas que você editar em uma pasta à parte.
+
+## Academia e pesquisa
+
+A página **Academia** inclui a primeira semana, plano de prática de 1.200 h (estimativa), visualizador de malha, desafios de revisão e glossário. As 31 aulas adicionais aprofundam topologia, anatomia, materiais, rigging, simulações e cinema. Veja [pesquisa curricular](./PESQUISA.md), fontes e ligação de cada tema à prática. O [laboratório de diagnóstico](./files/17_Diagnostico_malha.blend?raw=true) inclui três falhas intencionais e comparação de subdivisão. As avaliações são autoavaliações. Livros e cursos externos pagos são opcionais.
 
 ## Práticas de estúdio
 

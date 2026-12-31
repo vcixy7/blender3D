@@ -1,6 +1,6 @@
 'use strict';
 const $=sel=>document.querySelector(sel),main=$('main'),dlg=$('dialog'),key='atelie-diep.v1',day=86400000;
-const icons={praticas:'M12 2 2 7l10 5 10-5-10-5ZM2 7v10l10 5 10-5V7M12 12v10',inicio:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',aulas:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',atalhos:'M2 5h20v14H2zM6 9h.4m3.6 0h.4m3.6 0h.4m3.6 0h.4M6 12h.4m3.6 0h.4m3.6 0h.4m3.6 0h.4M9 15h6',biblioteca:'M3 4v16M7 3v17m4-15v15m4-16 6 15',caderno:'M6 3h14v18H6zM3 7h5m-5 5h5m-5 5h5m3-10h5m-5 4h4',busca:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',play:'M6 3 20 12 6 21Z',video:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4Z',save:'M6 3h12v18l-6-4-6 4Z',check:'M4 12l5 5L20 6',download:'M12 3v12m-6-5 6 6 6-6M4 16v5h16v-5',zoom:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M7 10h6m-3-3v6',time:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7v5l3 2'};
+const icons={academia:'M2 9l10-5 10 5-10 5-10-5M6 11v6q6 5 12 0v-6',praticas:'M12 2 2 7l10 5 10-5-10-5ZM2 7v10l10 5 10-5V7M12 12v10',inicio:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',aulas:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',atalhos:'M2 5h20v14H2zM6 9h.4m3.6 0h.4m3.6 0h.4m3.6 0h.4M6 12h.4m3.6 0h.4m3.6 0h.4m3.6 0h.4M9 15h6',biblioteca:'M3 4v16M7 3v17m4-15v15m4-16 6 15',caderno:'M6 3h14v18H6zM3 7h5m-5 5h5m-5 5h5m3-10h5m-5 4h4',busca:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',play:'M6 3 20 12 6 21Z',video:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4Z',save:'M6 3h12v18l-6-4-6 4Z',check:'M4 12l5 5L20 6',download:'M12 3v12m-6-5 6 6 6-6M4 16v5h16v-5',zoom:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M7 10h6m-3-3v6',time:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7v5l3 2'};
 const ico=(name,n=18,fill=false)=>`<svg width="${n}" height="${n}" aria-hidden="true" viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
 const esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -10,7 +10,7 @@ const act=(label,action,cls='',val='')=>`<button class="${cls}" data-act="${acti
 const link=(label,url,cls='')=>`<a class="${cls}" href="${esc(url)}">${label}</a>`;
 const dl=(url,title,cls='btn small')=>`<a class="${cls}" href="${esc(url)}" download>${ico('download')} ${esc(title)}</a>`;
 const tabLink=(url,label)=>`<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-const cover=i=>`<div class="cover" aria-hidden="true" style="background-image:url(media/covers${Math.floor(i/4)+1}.webp);background-position:${i%2?'100%':'0'} ${i%4>=2?'100%':'0'}"><span>${num(i+1)}</span></div>`;
+const cover=i=>i>=12?`<div class="cover" aria-hidden="true" style="background-image:url(${group(i)[0].image});background-position:center;background-size:cover"><span>${num(i+1)}</span></div>`:`<div class="cover" aria-hidden="true" style="background-image:url(media/covers${Math.floor(i/4)+1}.webp);background-position:${i%2?'100%':'0'} ${i%4>=2?'100%':'0'}"><span>${num(i+1)}</span></div>`;
 const heading=(k,h,p)=>`<div class="list"><div class="tagline">${k}</div><h1>${h}</h1><p>${p}</p></div>`;
 let L,M,R,S,W,where='',idx=-1,quiz,timeout,local=true;
 const blank=()=>({version:1,last:null,step:{},fav:{},notes:{},test:{},done:{},practice:{},due:{},quiz:[]});
@@ -21,7 +21,7 @@ function save(){try{localStorage.setItem(key,JSON.stringify(S));local=true}catch
 function pop(title,html,large=false){$('#dt').textContent=title;$('#db').innerHTML=html;dlg.classList.toggle('large',large);if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 dlg.onclose=()=>{$('#db').innerHTML=''};
 dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
-const labels={inicio:'Início',aulas:'Aulas',praticas:'Práticas',atalhos:'Atalhos',biblioteca:'Biblioteca',caderno:'Caderno'};
+const labels={inicio:'Início',aulas:'Aulas',praticas:'Práticas',atalhos:'Atalhos',biblioteca:'Biblioteca',academia:'Academia',caderno:'Caderno'};
 function render(){
  releaseLocal();
  if(dlg.open)dlg.close();
@@ -31,11 +31,12 @@ function render(){
  $('#tools').innerHTML=`<button id="find" data-act="search" aria-label="Buscar no curso">${ico('busca')}<span>Buscar</span><kbd>Ctrl K</kbd></button><button id="avatar" data-act="perfil" aria-label="Rotina de estudo">3D</button>`;
  document.title=(where==='aula'?L[idx].title:labels[where])+' • Ateliê 3D';
  window.scrollTo(0,0);
- ({inicio:home,aulas:lessons,aula:study,praticas:practice,atalhos:keys,biblioteca:library,caderno:notes})[where]();
+ ({inicio:home,aulas:lessons,aula:study,praticas:practice,atalhos:keys,biblioteca:library,academia:academy,caderno:notes})[where]();
 }
 function resume(){if(S.last===null)return 0;if(!S.done[S.last])return S.last;return (L.find(l=>l.id>S.last&&!S.done[l.id])||L.find(l=>!S.done[l.id]))?.id??S.last}
 function home(){
  main.innerHTML=`<section class="hero"><div class="tagline">Formação em Blender</div><h1>Do primeiro cubo<br>à cena final</h1><p>Modele objetos, dê vida a personagens e dirija um curta de suspense no universo da DIEP.</p><div class="row">${link(ico('play',16,true)+(S.last===null?'Começar curso':total(L)===L.length?'Revisar curso':'Continuar curso'),'#aula/'+resume(),'btn primary')}${act(ico('video',20)+'Ver prévia','movie','','media/demo.mp4')}</div></section>
+ <a class="callout" href="#academia"><img loading="lazy" alt="" src="media/academia/suporte.webp"><img loading="lazy" alt="" src="media/pratica/cena.webp"><div class="grow"><strong>Academia · formação ampliada</strong><span>Primeira semana, 31 aulas avançadas, pesquisa, laboratório 3D e glossário</span></div><b>Ver plano</b></a>
  <a class="callout" href="#praticas"><img loading="lazy" alt="" src="media/pratica/gesso.webp"><img loading="lazy" alt="" src="media/pratica/cor.webp"><div class="grow"><strong>Práticas de estúdio</strong><span>13 projetos · Da Lia da capa à pele realista, veículos e criaturas</span></div><b>Abrir práticas</b></a>
  <div class="spread section"><h2>Trilha de aprendizado</h2>${progress()}</div><div class="grid">${M.map((m,i)=>{let a=group(i);return link(cover(i)+`<div class="in"><h3>${m.name}</h3><div class="meta">${ico('aulas',16)} ${a.length} aulas <i></i> ${m.level}</div>${bar(total(a),a.length)}</div>`,'#aulas/'+i,'card')}).join('')}</div>`
 }
@@ -56,11 +57,11 @@ const mapTips=['O menu File contém New, Open, Save As e a lista Open Recent. Em
 function mapHTML(){return `<div class="list"><small>Mapa da interface · Selecione uma área para descobrir sua função.</small><div class="map">${['File · Edit','Vista 3D','Outliner','Properties','Timeline','N · Item'].map((t,i)=>act(t,'map',['wide','view on','','prop','wide',''][i],i)).join('')}</div><p class="sub" id="explain">${mapTips[1]}</p></div>`}
 function ref(n){let r=R[n-1];return `<a class="ref box" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><div class="meta"><b>${esc(r.type)}</b> · ${esc(r.lang)} · ${esc(r.price)}</div><strong>${esc(r.title)}</strong><div class="sub">${esc(r.author)} · ${esc(r.topic)}</div><p>${esc(r.use)}</p></a>`}
 const reviewLabels=['Fiz o exercício e conferi o resultado.','Tentei uma variação sem seguir a receita.','Sei explicar uma falha e como corrigi-la.'];
-const files=['01_Mercado_Lua','02_Ritmo_24_12_8','03_Cotovelo_AB','04_Pano_e_colisao','05_Cotovelo_driver','06_Banco','07_Cadeira','08_Mesa','09_Porta','10_Caixa','Lia_Mercado_Lua','Vigia','11_Palpebra_AB',"Lia_Retrato", "Estudo_Pele", "Mare_GT"];
-const fileNames=['Mercado Lua','Ritmo em 24, 12 e 8','Cotovelo A/B','Pano e colisão','Cotovelo com driver','Banco','Cadeira','Mesa','Porta','Caixa','Lia','O Vigia','Pálpebra A/B',"Lia da capa • busto", "Estudo de pele", "Cupê Maré GT"];
-const fileInfo=['Estudo de ambiente e câmera.','Compare a distância entre as poses.','Compare os pesos na dobra do braço.','Volte ao início antes de simular o tecido.','Observe a curva de contração do braço.','Meça o assento e os apoios.','Confira o encosto e as travessas.','Compare o tampo e os reforços.','Reproduza o giro da folha.','Inspecione a construção da caixa.','Boneca low-poly articulada por objetos e Empties, sem rig facial nem pele contínua.','Sete ossos para tronco, pescoço e braços. As pernas, o manto e os dedos são rígidos.','Dois olhos em 48 quadros. Compare a passagem linear com a chave de correção do arco.',"Novo busto facetado. Olhar e virada em 72 quadros, sem rig completo.", "Duas máscaras, pigmento UV incorporado e controles de pele.", "Exterior do cupê, rodas e luz de estúdio. Sem interior nem rig."];
-const stills=['loja.webp','ritmo.webp','braco.webp','pano.webp','braco.webp','props/banco.webp','props/cadeira.webp','props/mesa.webp','props/porta.webp','props/caixa.webp','lia/lia-corpo.jpg','vigia/vigia-capa.jpg','olho15.webp',"pratica/cena.webp", "pratica/pele.webp", "pratica/gt4.webp"];
-const videos=['demo1','demo2','demo3','demo4','demo5','','','','porta','','lia/lia','vigia/vigia','olho',"pratica/virada", "", ""];
+const files=['01_Mercado_Lua','02_Ritmo_24_12_8','03_Cotovelo_AB','04_Pano_e_colisao','05_Cotovelo_driver','06_Banco','07_Cadeira','08_Mesa','09_Porta','10_Caixa','Lia_Mercado_Lua','Vigia','11_Palpebra_AB',"Lia_Retrato", "Estudo_Pele", "Mare_GT","17_Diagnostico_malha"];
+const fileNames=['Mercado Lua','Ritmo em 24, 12 e 8','Cotovelo A/B','Pano e colisão','Cotovelo com driver','Banco','Cadeira','Mesa','Porta','Caixa','Lia','O Vigia','Pálpebra A/B',"Lia da capa • busto", "Estudo de pele", "Cupê Maré GT","Bancada de diagnóstico"];
+const fileInfo=['Estudo de ambiente e câmera.','Compare a distância entre as poses.','Compare os pesos na dobra do braço.','Volte ao início antes de simular o tecido.','Observe a curva de contração do braço.','Meça o assento e os apoios.','Confira o encosto e as travessas.','Compare o tampo e os reforços.','Reproduza o giro da folha.','Inspecione a construção da caixa.','Boneca low-poly articulada por objetos e Empties, sem rig facial nem pele contínua.','Sete ossos para tronco, pescoço e braços. As pernas, o manto e os dedos são rígidos.','Dois olhos em 48 quadros. Compare a passagem linear com a chave de correção do arco.',"Novo busto facetado. Olhar e virada em 72 quadros, sem rig completo.", "Duas máscaras, pigmento UV incorporado e controles de pele.", "Exterior do cupê, rodas e luz de estúdio. Sem interior nem rig.","Comparação de suporte e três defeitos intencionais para diagnosticar."];
+const stills=['loja.webp','ritmo.webp','braco.webp','pano.webp','braco.webp','props/banco.webp','props/cadeira.webp','props/mesa.webp','props/porta.webp','props/caixa.webp','lia/lia-corpo.jpg','vigia/vigia-capa.jpg','olho15.webp',"pratica/cena.webp", "pratica/pele.webp", "pratica/gt4.webp","academia/suporte.webp"];
+const videos=['demo1','demo2','demo3','demo4','demo5','','','','porta','','lia/lia','vigia/vigia','olho',"pratica/virada", "", "", ""];
 const fileId=f=>files.findIndex(x=>f==='files/'+x+'.blend');
 function fileLink(f){let i=fileId(f);return `<div class="list">${dl(f,fileNames[i]+' · .blend')}<small>${fileInfo[i]}</small></div>`}
 const notesField=l=>`<div class="list"><label for="note"><strong>Notas desta aula</strong></label><textarea id="note" placeholder="Qual foi o erro? Como você o corrigiu? O que vai tentar amanhã?">${esc(S.notes[l.id])}</textarea><small id="saved">${local?'Salvo neste navegador':'Salvamento local indisponível'}</small></div>`;
@@ -80,7 +81,7 @@ function study(){
  <details class="tip"><summary>Não consegui. O que posso tentar?</summary><p>${rich(s.alt)}</p></details>`:
  `<h2>Agora, sem copiar</h2><p class="read">${rich(l.challenge)}</p><div class="success"><strong>Critério de entrega</strong>${rich(l.test)}</div>${reviewLabels.map((label,j)=>`<label class="check"><input type="checkbox" data-test="${j}" ${(S.test[idx]||[])[j]?'checked':''} ${S.done[idx]?'disabled':''}>${label}</label>`).join('')}${S.done[idx]?act('Reabrir para praticar','reopen','plain'):'<small>Confirme os três itens para concluir.</small>'}`}
  <div class="spread">${p?act('Voltar','step','',p-1):idx?link('Aula anterior','#aula/'+(idx-1),'btn small'):''}${!end?act(p+1<n?'Próximo passo':'Fazer desafio','step','primary',p+1):S.done[idx]?link(idx<L.length-1?'Próxima aula':'Ver meu caderno',idx<L.length-1?'#aula/'+(idx+1):'#caderno','btn primary'):'<button data-act="finish" id="finish" class="primary">Concluir aula</button>'}</div></section>
- ${practiceLink(l)}${toolsFor(l)}
+ ${practiceLink(l)}${toolsFor(l)}${academyLinks(l)}
  <section class="panel stack">${notesField(l)}</section>
  <section id="materials" class="stack"><h2>Materiais da aula</h2>${idx===0?'<p>Comece pelo Blender 4.5 LTS e use o mapa de teclas padrão. Você pode estudar tudo com mouse e teclado. Não precisa saber desenhar.</p>':''}
  ${links.length?'<div class="box stack"><p>Abra uma cópia para comparar com seu trabalho. Os estudos mostram técnicas específicas e podem diferir da sua etapa.</p>'+links.map(fileLink).join('')+'</div>':''}
@@ -108,7 +109,7 @@ function toolsFor(l){
  return ([29,30,41,43].includes(b)?eyeLab():'')+(m===3||[46,60].includes(b)?timing():'')+([29,30,41,42].includes(b)?topology():'')+([4,5,8,9].includes(m)||b===30?gallery('lia'):'')+(m===7||m===6?gallery('vigia'):'')+(m===11&&l.id<84?`<div class="box stack"><h3>Depois do expediente</h3><small>Folha de planos · 20 s · 24 fps · sem créditos</small>${shots.map(([t,a],i)=>`<div class="list"><b class="orange mono">P0${i+1}0 · ${t}</b><p>${a}</p></div>`).join('')}</div>`:'')+([34,37,38,39,40].includes(b)?`<div class="box list"><h3>O braço perdeu volume?</h3><p>Compare as mesmas vistas a 0°, 45°, 90° e 120°. Comece com o corretivo em zero. Desative uma variável por vez em uma cópia.</p>${[['A malha já está amassada em repouso','Desligue a exibição do Armature. Se o defeito continuar, investigue pontos duplicados, normais e espaçamento dos anéis. Uma dobra precisa de espaço tanto por dentro quanto por fora.'],['O cotovelo gira fora do centro','Ative In Front nos dados do esqueleto. Compare o pivô com a articulação em vista frontal e lateral antes de pintar pesos.'],['A dobra puxa uma região distante','Selecione os pontos afetados em Edit Mode e confira N › Item › Vertex Weights. Remova influências estranhas e normalize as restantes. Repita a pose.'],['Só falta volume no ângulo extremo','Compare Preserve Volume ligado e desligado. Se os pesos e o pivô estão bons, experimente uma forma corretiva gradual. Teste a dobra também com o antebraço torcido.']].map(([t,p])=>`<details class="tip"><summary>${t}</summary><p>${p}</p></details>`).join('')}</div>`:'')
 }
 function library(){
- main.innerHTML=`<div class="column">${heading('Referências e arquivos','Biblioteca','Estude as peças por dentro. Faça sua versão primeiro e compare a silhueta, os valores e o movimento.')}<div class="row">${dl('files/modelos.zip','16 modelos .blend em ZIP','btn primary')}${tabLink('files/Blender_DIEP.pdf','Apostila de produção · PDF')}${act(ico('video')+'Demonstração','movie','small','media/demo.mp4')}${act('Ver referências','external','small')}</div><div class="tip">A apostila complementar reúne 64 aulas em outra ordem. O site acrescenta 22 oficinas e usa sua própria numeração. Os vídeos locais são estudos visuais silenciosos. As aulas de outros professores abrem nos sites dos autores.</div>
+ main.innerHTML=`<div class="column">${heading('Referências e arquivos','Biblioteca','Estude as peças por dentro. Faça sua versão primeiro e compare a silhueta, os valores e o movimento.')}<div class="row">${dl('files/modelos.zip','17 modelos .blend em ZIP','btn primary')}${tabLink('files/Blender_DIEP.pdf','Apostila de produção · PDF')}${act(ico('video')+'Demonstração','movie','small','media/demo.mp4')}${act('Ver referências','external','small')}</div><div class="tip">A apostila complementar reúne 64 aulas em outra ordem. O site acrescenta 53 aulas e oficinas e usa sua própria numeração. Os vídeos locais são estudos visuais silenciosos. As aulas de outros professores abrem nos sites dos autores.</div>
  <div class="twocol">${files.map((f,i)=>`<div class="box list"><div class="row tile" style="padding:0"><img loading="lazy" src="media/${stills[i]}" alt=""><div class="grow"><h3>${fileNames[i]}</h3><small>${fileInfo[i]}</small></div></div><div class="row">${dl('files/'+f+'.blend','Baixar .blend')}${videos[i]?act(ico('play',14,true)+'Ver clipe','movie','small','media/'+videos[i]+'.mp4'):act(ico('zoom')+'Ampliar','zoom','small','media/'+stills[i])}</div></div>`).join('')}</div>
  <div id="external" class="stack"><h2>Vídeos, livros e professores</h2><p>Os materiais pagos são opcionais. Algumas demonstrações usam versões anteriores do Blender ou outro programa. Observe a técnica e procure o comando equivalente com F3.</p>
  <div class="row filters">${search('Buscar tema ou professor')}${choose('type',['Todos os formatos','Vídeo','Leitura','Livro','Curso','Mentoria','Ferramenta'],'Formato')}${choose('lang',['Todos os idiomas','PT-BR','EN','PT/EN'],'Idioma')}${choose('price',['Todos os acessos','Gratuito','Pago','Parcial'],'Acesso')}</div><div class="meta" id="count"></div><div id="links" class="twocol"></div></div></div>`;
@@ -306,5 +307,89 @@ function practice(){
  $('#evidence').oninput=e=>{state.note=e.target.value;sync()};done.onclick=()=>{state.done=!state.done;sync()};sync()
 }
 
+
+
+// Guia expandido. O progresso das aulas e o backup anterior continuam válidos.
+const academyGroups=[
+ ['Fundamentos',0,6,80],['Modelagem de objetos',7,18,100],['Anatomia e escultura',27,40,180],
+ ['Topologia e texturização',41,45,160],['Rigging e deformação',46,53,160],['Animação',59,70,200],
+ ['Simulações',71,74,100],['Produção cinematográfica',75,83,120],['Portfólio',84,85,100]
+];
+const deepen={0:[86],1:[86,87,88,89,90],2:[90,96,109,110,111],3:[106],4:[91,92,93,94,95],5:[91,92,97,98,99],6:[101,102,103,104],7:[95,101,103],8:[105,106],9:[107,108],10:[100,111,112,113,114],11:[112,115,116]};
+// A lista abaixo usa IDs reais de aulas, definidos pela sequência do JSON.
+const glossary=[
+ ['Malha (mesh)','Vértices, arestas e faces formando uma superfície. Em Edit Mode altere a geometria, em Object Mode a transformação do objeto.'],
+ ['Topologia','A organização e conexão de vértices, arestas e faces. Avalie o fluxo onde a malha vai dobrar e a forma resultante da subdivisão.'],
+ ['Edge loop','Caminho contínuo de arestas, típico em quad meshes. Um anel perto de uma abertura permite controlar o fechamento e a transição.'],
+ ['Polo','Vértice com número de arestas diferente de quatro em topo quad regular. Ele pode redirecionar loops; teste sua posição em área curva ou deformável.'],
+ ['Non-manifold','Arestas/vértices com conectividade que pode não representar uma superfície regular fechada. Uma borda aberta pode ser proposital, como em uma folha.'],
+ ['Normais','Direções perpendiculares à superfície que influenciam sombreamento e orientação. Face Orientation ajuda a identificar faces invertidas.'],
+ ['SubD','Subdivisão que refina e suaviza a malha de controle. Arestas de suporte e creases ajudam a controlar curvatura.'],
+ ['Retopologia','Reconstruir conectividade de uma escultura em nova malha para UV, deformação ou otimização.'],
+ ['UV','Coordenadas 2D que mapeiam textura à superfície. Costuras definem ilhas abertas para pintura e bake.'],
+ ['PBR','Materiais baseados em comportamento de luz, com parâmetros como cor, metalicidade e rugosidade.'],
+ ['SSS','Dispersão subsuperficial, relevante em pele, cera e outros materiais translúcidos. Depende de escala, espessura e shader.'],
+ ['Normal map','Mapa que altera normais usadas no sombreamento. Não acrescenta volume à silhueta.'],
+ ['Weight Paint','Pintura de influência dos grupos de vértices; pesos determinam relação com ossos deformadores.'],
+ ['IK / FK','Cinemática inversa usa alvo para resolver cadeia; direta gira juntas em sequência. Ambos permitem controle artístico.'],
+ ['Shape key','Forma alternativa por vértices com a mesma topologia; útil para expressão, correção de pose e volume.'],
+ ['Driver','Relação de uma propriedade com outra variável. Útil para ligar ângulo de osso e intensidade de corretivo.'],
+ ['FACS','Sistema de codificação de ações faciais observáveis; pode orientar controles de expressão sem diagnosticar emoções.'],
+ ['Cache / Bake','O cache guarda resultado calculado, como simulação. Bake também significa transferir informações para textura.'],
+ ['LOD','Níveis de detalhe conforme tamanho na tela, distância e orçamento. Preserve silhueta e detalhes relevantes.'],
+ ['Playblast','Prévia de animação sem render definitivo para avaliar poses, arcos, tempo e enquadramento.'],
+ ['Cryptomatte','Passe para selecionar objetos ou materiais na composição e aplicar correções isoladas.'],
+ ['AgX','Transformação de visualização para mapear cores e altas luzes. Não é a cor física do material.'],
+ ['Asset / shot','Asset é peça reutilizável; shot é trecho de produção com câmera, ação e intervalo de quadros.']
+];
+function academy(){
+ main.innerHTML=`<div class="column">
+ ${heading('Formação profissional','Plano de formação','Comece sem experiência. Faça um projeto novo, traga evidência e revise. A trilha ampliada preserva as aulas e seu progresso anterior.')}
+ <section class="panel stack"><h2>Comece hoje · primeira semana</h2><p>Use o Blender 4.5 LTS com as teclas padrão. Sessões de 25–60 minutos em dias úteis e uma prática maior quando tiver tempo. Não precisa comprar curso ou add-on antes de começar.</p>
+ <div class="list">${[['Dia 1','Navegue, selecione e salve',0],['Dia 2','Mover, girar, escalar',1],['Dia 3','Construa o primeiro banco',2],['Dia 4','Cor e primeira imagem',3],['Dia 5','Refaça o banco sem guia e altere altura',2],['Dia 6','Cadeira com suas medidas',4],['Dia 7','Revisão de memória e anote um erro',0]].map(([d,t,id])=>link('<span class="mono">'+d+'</span><span class="grow">'+t+'</span><small>'+L[id].title+'</small>','#aula/'+id,'entry')).join('')}</div>
+ <div class="row">${link(ico('play',16,true)+'Iniciar ou retomar','#aula/'+resume(),'btn primary')}${link('Treino de atalhos','#atalhos','btn')}</div></section>
+ <section class="panel stack"><div class="spread"><h2>Meta de prática · 1.200 h</h2><small>Estimativa total, não garantia de domínio</small></div><p>As aulas guiadas somam ${Math.round(L.reduce((a,l)=>a+l.mins,0)/60)} h estimadas. Complete o restante com reconstruções independentes, variações, estudos de vida real e projetos, ajustando o ritmo ao seu trabalho.</p>
+ ${academyGroups.map(([t,from,to,h])=>`<div class="list"><div class="spread"><strong>${t}</strong><small>${h} h</small></div>${bar(h,200)}${link('Rever fundamentos','#aula/'+from,'link orange')}</div>`).join('')}
+ <p class="sub">Tente 5–10 h por semana; 1.200 h representam aproximadamente 2,3–4,6 anos nessa cadência. A evolução não depende de completar horas fixas.</p></section>
+ <section class="panel stack"><h2>Aprofundamentos por competência</h2><p>Use depois dos módulos introdutórios correspondentes. Aulas de ANATOMIA, PBR, RIG e CINEMA incluem testes e critérios de saída.</p><div class="grid">${M.slice(12).map((m,i)=>link(cover(i+12)+`<div class="in"><h3>${m.name}</h3><p>${m.goal}</p><small>${group(i+12).length} aulas · ${m.level}</small></div>`,'#aulas/'+(i+12),'card')).join('')}</div></section>
+ <section class="panel stack"><div class="spread"><h2>Bancada interativa de malha</h2><small>Geometria extraída do .blend</small></div>
+ <p>Compare o cilindro sem suporte e com suporte. Depois abra os três defeitos do laboratório. Arraste o modelo com mouse ou toque e use os controles de rotação por teclado.</p>
+ <div class="row filters"><label for="modelChoice">Peça</label><select id="modelChoice"><option value="A_Sem_suporte">A · Sem suporte</option><option value="B_Com_suporte">B · Com suporte</option><option value="C_NAO_MANIFOLD_abertura">C · Abertura</option><option value="D_FACE_DUPLICADA">D · Face sobreposta</option><option value="E_NORMAL_INVERTIDA">E · Normal invertida</option></select>
+ <label for="meshVariant">Visualizar</label><select id="meshVariant"><option value="control">Malha de controle</option><option value="surface">Superfície subdividida</option></select><label class="check"><input id="meshWire" type="checkbox" checked> Arestas</label></div>
+ <canvas id="meshCanvas" width="900" height="480" tabindex="0" aria-label="Visualizador de malha 3D. Setas rotacionam a peça."></canvas><div class="spread"><small id="meshStats">Carregando malha…</small><button id="meshReset">Restaurar rotação</button></div>
+ <div id="meshHint" class="tip">Dica: observe os anéis de suporte primeiro.</div>
+ <details class="box"><summary>Revelar diagnóstico</summary><div class="inner list"><p>C apresenta uma abertura. D tem pontos duplicados e uma face sobreposta. E tem uma face orientada ao contrário. Uma renderização pode ocultar esses defeitos: prove a causa no Blender com as ferramentas adequadas.</p><p>A falta de suporte do cilindro A arredonda as bordas; B mantém melhor a superfície das tampas. Não existe uma topologia única para todos os objetos.</p></div></details>
+ ${dl('files/17_Diagnostico_malha.blend','Abrir bancada no Blender')}${link('Aula completa de diagnóstico','#aula/86','btn primary')}</section>
+ <section class="panel stack"><h2>Desafios para recuperar de memória</h2><p>Ao concluir o conteúdo correspondente, faça um desafio sem abrir o projeto anterior. Se falhar, revise uma técnica e tente de novo após dois dias. Registre a evidência no Caderno.</p>
+ ${[['Banco mais alto e estreito',2],['Porta girando ao contrário',6],['Uma superfície com contorno controlado',87],['Reconstrução de outro rosto',91],['Cotovelo flexionado e torcido',102],['Material em outra iluminação',100],['Uma nova rua e plano de suspense',109],['Curta autoral independente',116]].map(([t,n])=>link('<span class="grow">'+t+'</span><small>Aula '+(n+1)+'</small>','#aula/'+n,'entry')).join('')}</section>
+ <section class="panel stack"><h2>Glossário de 3D</h2><input type="search" id="glossQuery" placeholder="Buscar termos" aria-label="Buscar no glossário"><div id="glossList" class="twocol"></div></section>
+ <section class="panel stack"><h2>Bibliografia e critérios de domínio</h2><p>As referências especializadas incluem documentação técnica, livros, programas de formação, artigos e vídeos de estúdios. Livros e cursos pagos são opcionais; a pesquisa utilizou descrições e conteúdos públicos disponíveis, sem redistribuir os materiais.</p><div class="row">${dl('files/PESQUISA.md','Plano e pesquisa curricular')}${link('Biblioteca completa','#biblioteca','btn')}</div></section>
+ </div>`;
+ function glossaryFilter(){const q=norm($('#glossQuery').value);$('#glossList').innerHTML=glossary.filter(a=>norm(a.join(' ')).includes(q)).map(([t,d])=>'<div class="box list"><strong>'+esc(t)+'</strong><p>'+esc(d)+'</p></div>').join('')||empty}
+ $('#glossQuery').oninput=glossaryFilter;glossaryFilter();meshViewer();
+}
+function meshViewer(){
+ const c=$('#meshCanvas'),model=$('#modelChoice'),variant=$('#meshVariant'),wire=$('#meshWire');if(!c||!c.getContext)return;
+ const ctx=c.getContext('2d');let data=null,yaw=.63,pitch=.35,drag=null;
+ const info={'A_Sem_suporte':'Sem anéis próximos às extremidades. Compare malha e superfície.', 'B_Com_suporte':'Anéis de suporte próximos às tampas. Compare raio do canto.', 'C_NAO_MANIFOLD_abertura':'Inspecione o topo e a conectividade.', 'D_FACE_DUPLICADA':'A sobreposição pode parecer idêntica visualmente. Inspecione contagem e conectividade no Blender.', 'E_NORMAL_INVERTIDA':'A face errada está no exterior. Use Face Orientation no Blender.'};
+ function draw(){
+  if(!data)return;const item=data[model.value],m=item[variant.value]||item.control;
+  const ca=Math.cos(yaw),sa=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),s=Math.min(c.width,c.height)*.27;
+  const pos=m.v.map(([x,y,z])=>{const px=x*ca-y*sa,py=x*sa+y*ca;return [c.width/2+px*s,c.height/2-(z*cp-py*sp)*s,py*cp+z*sp]});
+  ctx.fillStyle='#161b20';ctx.fillRect(0,0,c.width,c.height);
+  const faces=m.f.map(f=>({f,d:f.reduce((a,i)=>a+pos[i][2],0)/f.length})).sort((a,b)=>b.d-a.d);
+  for(const {f} of faces){const [a,b,d]=f.map(i=>pos[i]);if(!d)continue;let nx=(b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0]);ctx.beginPath();f.forEach((i,j)=>j?ctx.lineTo(pos[i][0],pos[i][1]):ctx.moveTo(pos[i][0],pos[i][1]));ctx.closePath();ctx.fillStyle=nx>0?'#557d8d':'#345262';ctx.fill();if(wire.checked){ctx.strokeStyle='#b6d5df';ctx.lineWidth=variant.value==='surface'?.45:1.35;ctx.stroke()}}
+  $('#meshStats').textContent=m.v.length+' vértices · '+m.f.length+' faces · '+m.e.length+' arestas'+(variant.value==='surface'&&!item.surface?' · sem modificador de subdivisão':'');
+  $('#meshHint').textContent=info[model.value];
+ }
+ c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.012;pitch=Math.max(-1.45,Math.min(1.45,pitch+(e.clientY-drag[1])*.012));drag=[e.clientX,e.clientY];draw()};
+ c.onpointerup=c.onpointercancel=()=>drag=null;
+ c.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();if(e.key==='ArrowLeft')yaw-=.15;if(e.key==='ArrowRight')yaw+=.15;if(e.key==='ArrowUp')pitch=Math.min(1.45,pitch+.15);if(e.key==='ArrowDown')pitch=Math.max(-1.45,pitch-.15);draw()};
+ model.onchange=variant.onchange=wire.onchange=draw;
+ $('#meshReset').onclick=()=>{yaw=.63;pitch=.35;draw()};
+ fetch('media/academia/malhas.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{if(!c.isConnected)return;data=d;draw()}).catch(()=>{$('#meshStats').textContent='Falha ao carregar a geometria. Use o arquivo .blend.'});
+}
+function academyLinks(l){const ids=(l.mod<12?deepen[l.mod]||[]:[]).filter(n=>L[n]);return l.pos===group(l.mod).length-1&&ids.length?`<section class="box stack"><h3>Próximo nível deste tema</h3><p>Depois da entrega do módulo, abra estas aulas para aprofundar a técnica.</p>${ids.map(n=>entry(L[n])).join('')}</section>`:''}
 
 init().catch(e=>{console.error(e);main.innerHTML='<div class="panel stack"><h1>Não foi possível abrir a trilha</h1><p>Recarregue a página para tentar novamente.</p><a class="btn" href="./">Tentar novamente</a></div>'});

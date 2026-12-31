@@ -93,3 +93,5 @@ dialog{padding:0;background:#171a20;border-radius:17px;border:1px solid #414651;
 @media(max-width:680px){nav a{font-size:.72rem}nav{gap:3px}#compare{padding:12px}.callout{padding:12px;gap:10px}.callout span{display:none}.callout strong{font-size:1rem}.callout img{width:36px;height:42px}.callout b{font-size:.79rem}.workgrid{grid-template-columns:1fr;gap:15px}.imagebar{grid-template-columns:repeat(3,minmax(0,1fr))}.thumb small{font-size:.76rem}#compare .small{padding:9px 8px;font-size:.8rem}.workCard .in{padding:14px}#viewer.half{max-height:unset}#compare .spread:first-child select{width:100%}}
 @media(max-width:390px){nav{gap:10px;overflow-x:auto}nav a{font-size:.7rem}.callout>img+img{display:none}.callout b{font-size:.72rem}}
 
+
+#meshCanvas{width:100%;height:auto;display:block;background:#161b20;border:1px solid #3a4853;border-radius:12px;touch-action:none;cursor:grab}#meshCanvas:active{cursor:grabbing}#meshCanvas:focus-visible{outline:2px solid #ec893f}#glossList p{margin:0}
