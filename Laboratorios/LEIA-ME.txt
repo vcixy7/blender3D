@@ -1,0 +1,39 @@
+BLENDER PARA ANIMAÇÃO  •  LABORATÓRIOS DA DIEP
+
+Extraia a pasta antes de abrir as cenas. Os exercícios são independentes.
+Foram criados no Blender 4.3.2. Abra uma cópia se for salvar em outra versão.
+Não há complementos, texturas externas ou scripts a instalar.
+
+A vista inicial usa cores sólidas. Use Espaço sobre a área 3D para reproduzir,
+setas para avançar ou voltar um quadro e F12 para renderizar uma imagem.
+Se o programa pedir que você escolha a ação da barra de espaço, use Play
+ou clique no triângulo de reprodução da Timeline. Para voltar à câmera,
+clique no ícone de câmera à direita da vista. Use File > Save As antes de editar.
+
+01_Mercado_Lua.blend  •  96 quadros a 24 fps
+Aulas 04, 12 e 58. Observe a porta nos quadros 28, 51 e 69.
+Use F12 no quadro 50 para conferir luz e materiais. A lente muda de 39 a 44 mm.
+A cena é um exercício original, sem depender de um modelo da Lia.
+
+02_Ritmo_24_12_8.blend  •  48 quadros a 24 fps
+Aula 19. As três pistas mantêm a duração. A pose muda a cada um, dois ou três
+quadros. Avance a partir do quadro 10 e compare os intervalos.
+
+03_Cotovelo_AB.blend  •  72 quadros a 24 fps
+Aulas 34, 37 e 38. No quadro 37, B_Pele já tem um relevo de estudo.
+Desative Volume_ensaio em Shape Keys para comparar exclusivamente os pesos.
+O lado A mostra uma falha proposital. Os cilindros são estudos simplificados.
+
+04_Pano_e_colisao.blend  •  80 quadros a 24 fps
+Aula 54. Calcule reproduzindo desde o início. O tecido se prende pela borda
+superior. A esfera móvel e o piso têm colisão. A primeira passagem pode ser lenta.
+O cache não foi travado, para permitir mudanças. Volte ao quadro 1 após ajustes.
+
+05_Cotovelo_driver.blend  •  72 quadros a 24 fps
+Aula 39. Estude como Volume_ensaio acompanha a rotação local de Antebraco.
+A expressão usa operações simples do próprio Blender. Valor no quadro 37,
+aproximadamente 0,783. O exemplo demonstra deformação guiada pela pose,
+sem calcular a biomecânica muscular completa.
+
+Comece a formação pela página 8 do caderno. Use as páginas 6 e 7 como guia
+dos arquivos, a página 73 para ritmo e a 74 para a tabela do cotovelo.
