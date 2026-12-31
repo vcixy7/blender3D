@@ -14,7 +14,7 @@ const cover=i=>i>=12?`<div class="cover" aria-hidden="true" style="background-im
 const heading=(k,h,p)=>`<div class="list"><div class="tagline">${k}</div><h1>${h}</h1><p>${p}</p></div>`;
 let protectNotebook=false;
 let L,M,R,S,W,where='',idx=-1,quiz,timeout,local=true;
-const blank=()=>({version:1,last:null,step:{},fav:{},notes:{},test:{},done:{},practice:{},due:{},quiz:[]});
+const blank=()=>({version:1,last:null,step:{},fav:{},notes:{},test:{},done:{},practice:{},due:{},drills:{},quiz:[]});
 const group=n=>L.filter(l=>l.mod===n),total=ls=>ls.filter(l=>S.done[l.id]).length;
 const progress=()=>`<div class="progress"><span>${total(L)} de ${L.length} aulas</span>${bar(total(L),L.length)}<strong>${Math.round(total(L)*100/L.length)}%</strong></div>`;
 const notice=t=>{$('#toast').textContent=t;clearTimeout(timeout);timeout=setTimeout(()=>$('#toast').textContent='',3500)};
@@ -51,7 +51,7 @@ function entry(l){return link(`<span class="mono ${S.done[l.id]?'done':''}">${S.
 const choose=(id,items,label)=>`<select aria-label="${label}" id="${id}">${items.map((t,i)=>`<option value="${i?t:''}">${t}</option>`).join('')}</select>`;
 const search=(ph='Buscar aula ou técnica')=>`<input id="filter" type="search" placeholder="${ph}" aria-label="${ph}">`;
 const empty='<p class="box">Nada encontrado. Tente outra palavra ou remova um filtro.</p>';
-const findL=(q,l)=>norm([l.title,M[l.mod].name,l.goal,...l.steps.flatMap(s=>[s.heading,s.do,s.check,s.alt])].join(' ')).includes(norm(q));
+const findL=(q,l)=>norm([l.title,M[l.mod].name,l.goal,...l.steps.flatMap(s=>[s.heading,s.do,s.check,s.alt,s.exercise,s.fix])].join(' ')).includes(norm(q));
 function lessons(){
  main.innerHTML=`<div class="column"><div class="spread">${heading('Formação em Blender','Todas as aulas','Estude no seu ritmo. O tempo indicado cobre a primeira prática de cada aula.')}${progress()}</div><div class="row filters">${search()}${choose('filter2',['Todas as aulas','Em andamento','Concluídas','Salvas'],'Progresso')}</div><div class="stack" id="catalog"></div></div>`;
  function update(init=false){let q=$('#filter').value,f=$('#filter2').value;
@@ -89,8 +89,8 @@ function stepReference(lesson,p){
 }
 function referenceImage(lesson,q){
  const step=lesson.steps[q],img=step.image||lesson.image;
- const caption=step.image?'Apoio visual · Passo '+(q+1)+' · '+(step.heading||lesson.title):'Referência geral da aula · '+lesson.title;
- return `<small>${esc(caption)}</small><button class="art" data-act="zoom" data-val="${esc(img)}" aria-label="Ampliar referência"><img alt="${esc(caption)}" src="${esc(img)}"><span>${ico('zoom')}</span></button>`;
+ const caption=step.checkpoint?'Blender · Aula '+num(lesson.id+1)+' · Passo '+(q+1)+' · '+step.heading:step.image?'Apoio visual · Passo '+(q+1)+' · '+(step.heading||lesson.title):'Referência geral da aula · '+lesson.title;
+ return `<small>${esc(caption)}</small><button class="art" data-act="zoom" data-val="${esc(img)}" aria-label="Ampliar referência"><img alt="${esc(caption)}" src="${esc(img)}"><span>${ico('zoom')}</span></button>${step.checkpoint?dl(step.checkpoint,'Baixar passo '+(q+1)+' · .blend'):''}`;
 }
 function changeReference(button,q){
  const lesson=L[idx];
@@ -179,6 +179,42 @@ function delivery(l){
  return l.id===0?goal:`<details class="tip"><summary>Conferir o resultado depois de tentar</summary>${goal}</details>`;
 }
 
+// A tentativa é independente da conclusão da aula e pode ser desfeita.
+function drillStatus(id){
+ const entry=S.drills[id];
+ if(!entry)return 'Marque como foi para agendar uma revisão no Caderno.';
+ const date=new Date(entry.due).toLocaleDateString('pt-BR');
+ return (entry.state===1?'Repetir com apoio':'Refazer sem guia')+' · '+date+' '+act('Desfazer registro','drill','small plain',0);
+}
+function drillHTML(l,j){
+ const st=l.steps[j];
+ return `<section class="box list"><h3>Tente no Blender</h3><p>${rich(st.exercise)}</p>
+ <details class="tip" id="drillHelp"><summary>Conferir e corrigir</summary><p>${rich(st.fix)}</p>
+ <p>Faça o ajuste, feche a orientação e repita a operação. Para conferir o modelo, abra o arquivo deste passo em outra janela do Blender e compare pelo mesmo ângulo.</p></details>
+ <div class="row">${act('Quero repetir amanhã','drill','small',1)}${act('Consegui sem ajuda','drill','small',2)}</div>
+ <small id="drillState" role="status">${drillStatus(l.id+'-'+j)}</small></section>`;
+}
+function drillQueue(){
+ const list=Object.entries(S.drills).sort((a,b)=>a[1].due-b[1].due);
+ if(!list.length)return '';
+ const today=list.filter(([,d])=>d.due<=Date.now());
+ return `<section class="panel stack"><h2>Revisão por passo · ${today.length} para hoje</h2>
+ <p>Refaça a tarefa de memória. Abra o passo para conferir e registrar sua nova tentativa.</p>
+ ${list.map(([id,d])=>{
+ const [i,j]=id.split('-').map(Number),st=L[i].steps[j];
+ return `<details class="tip"><summary>${num(i+1)}.${j+1} · ${esc(st.heading)} · ${d.due<=Date.now()?'Hoje':new Date(d.due).toLocaleDateString('pt-BR')}</summary>
+ <div class="list"><p>${rich(st.exercise)}</p>${act('Abrir passo','repeatDrill','small',id)}</div></details>`;
+ }).join('')}</section>`;
+}
+function inspectionHTML(){
+ return `<details class="box"><summary>Verificar meu exercício no Blender</summary><div class="inner list">
+ <p>Salve seu arquivo antes de abrir uma referência. Compare em outra janela. Use F12 para ver a câmera do estudo. Linhas de seleção, eixos e pontos coloridos em alguns renders são guias didáticas.</p>
+ <p>Complemento opcional para Blender 4.3 ou superior. Em Edit › Preferences › Add-ons, abra o menu no canto superior direito e escolha Install from Disk. Selecione o arquivo .py e ative Ateliê 3D • Inspeção.</p>
+ ${dl('files/atelie_inspecao.py','Baixar complemento local · .py')}
+ <p>Selecione uma malha em Object Mode. Na vista 3D, use N › Ateliê › Verificar meu exercício. Confira dimensões, escala, pontos próximos, bordas, orientação e pesos. O teste lê a malha base sem modificar ou enviar seu projeto. Uma abertura pode ser intencional. A avaliação da forma continua sendo sua.</p>
+ <p>Sem instalar nada, use N › Item para medidas. Em Edit Mode, use Select › Select All by Trait › Non-Manifold para investigar aberturas. Veja também a aula 11.</p></div></details>`;
+}
+
 function study(){
  let l=L[idx],m=M[l.mod],a=group(l.mod),p=S.step[idx]??0,n=l.steps.length,s=l.steps[p],end=p===n,bench=lessonBench(idx,p);
  S.last=idx;S.step[idx]=p;save();
@@ -189,15 +225,17 @@ function study(){
  <div class="spread"><span class="tagline">${end?'Prática independente':'Passo '+(p+1)+' de '+n}</span>${act('Onde clicar?','layout','plain')}</div>
  <div class="segments">${[...l.steps,{}].map((step,j)=>`<button type="button" title="${j===n?'Desafio':'Passo '+(j+1)}" aria-label="${j===n?'Desafio':'Passo '+(j+1)}" data-act="step" class="${j<p?'seen':j===p?'here':''}" data-val="${j}"></button>`).join('')}</div>
  ${!end?`${s.heading?'<h2>'+esc(s.heading)+'</h2>':''}<p class="read">${rich(s.do)}</p>
- ${idx===0&&p<2?mapHTML():bench!==undefined?benchHTML(bench):stepReference(l,p)}
+ ${idx===0&&p<2?mapHTML():''}
+ ${bench!==undefined?benchHTML(bench):stepReference(l,p)}
  ${l.video?`<div class="spread"><small>Estudo de referência · ${fileNames[videos.indexOf(l.video.slice(6,-4))]||'Movimento'}</small>${act(ico('video')+'Ver movimento','movie','small',l.video)}</div>`:''}
  <div class="success"><strong>O que observar</strong>${rich(s.check)}</div>
+ ${s.exercise?drillHTML(l,p):''}
  <details class="tip"><summary>Não consegui. O que posso tentar?</summary><p>${rich(s.alt)}</p></details>`:
  `<h2>Agora, sem copiar</h2><p class="read">${rich(l.challenge)}</p>${delivery(l)}${idx===0?firstBuild():""}${reviewLabels.map((label,j)=>`<label class="check"><input type="checkbox" data-test="${j}" ${(S.test[idx]||[])[j]?'checked':''} ${S.done[idx]?'disabled':''}>${label}</label>`).join('')}${S.done[idx]?act('Reabrir para praticar','reopen','plain'):'<small>Confirme os três itens para concluir.</small>'}`}
  <div class="spread">${p?act('Voltar','step','',p-1):idx?link('Aula anterior','#aula/'+(idx-1),'btn small'):''}${!end?act(p+1<n?'Próximo passo':'Fazer desafio','step','primary',p+1):S.done[idx]?link(idx<L.length-1?'Próxima aula':'Ver meu caderno',idx<L.length-1?'#aula/'+(idx+1):'#caderno','btn primary'):'<button data-act="finish" id="finish" class="primary">Concluir aula</button>'}</div></section>
  ${practiceLink(l)}${toolsFor(l)}${academyLinks(l)}
  <section class="panel stack">${notesField(l)}</section>
- <section id="materials" class="stack"><h2>Materiais da aula</h2>${idx===0?'<p>Comece pelo Blender 4.5 LTS e use o mapa de teclas padrão. Você pode estudar tudo com mouse e teclado. Não precisa saber desenhar.</p>':''}
+ <section id="materials" class="stack"><h2>Materiais da aula</h2>${l.steps[0].checkpoint?inspectionHTML():''}${idx===0?'<p>Comece pelo Blender 4.5 LTS e use o mapa de teclas padrão. Você pode estudar tudo com mouse e teclado. Não precisa saber desenhar.</p>':''}
  ${links.length?'<div class="box stack"><p>Abra uma cópia para comparar com seu trabalho. Os estudos mostram técnicas específicas e podem diferir da sua etapa.</p>'+links.map(fileLink).join('')+'</div>':''}
  ${l.book?tabLink('files/Blender_DIEP.pdf#page='+(l.book+8),'Abrir apostila complementar · p. '+(l.book+8)):''}
  <div class="twocol">${l.refs.map(ref).join('')}</div></section>
@@ -252,7 +290,7 @@ function notes(){
  main.innerHTML=`<div class="column"><div class="spread">${heading('Área de estudo','Meu caderno','Guarde o que aprendeu e volte aos exercícios sem consultar as instruções.')}${progress()}</div>
  <div class="panel stack"><h3>${S.last===null?'Seu primeiro exercício':'Continuar de onde parei'}</h3>${entry(L[resume()])}<div class="row">${link(S.last===null?'Começar aula':'Abrir aula','#aula/'+resume(),'btn primary')}${act('Minha rotina','perfil')}</div></div>
  <div class="stack"><h2>Revisões · ${ready.length} para hoje</h2>${!due.length?'<p>Conclua uma aula para agendar o primeiro desafio em dois dias.</p>':due.map(l=>`<details class="box"><summary><span class="grow">${l.title}</span><small>${S.due[l.id]<=Date.now()?'Revisar hoje':new Date(S.due[l.id]).toLocaleDateString('pt-BR')}</small></summary><div class="inner stack"><p>${rich(l.challenge)}</p><details class="tip"><summary>Conferir o resultado</summary><p>${rich(l.test)}</p></details><div class="row">${act('Consegui · rever em 7 dias','passed','small',l.id)}${act('Repetir amanhã','failed','small',l.id)}${link('Voltar à aula','#aula/'+l.id,'btn small')}</div></div></details>`).join('')}</div>
- ${practiceNotes()}<section class="stack"><h2>Anotações</h2>${logged.map(l=>`<div class="box list">${entry(l)}<p style="white-space:pre-wrap">${esc(S.notes[l.id])}</p></div>`).join('')||'<p>Escreva suas dúvidas no campo de notas de cada aula. Elas aparecerão aqui.</p>'}</section>
+ ${drillQueue()}${practiceNotes()}<section class="stack"><h2>Anotações</h2>${logged.map(l=>`<div class="box list">${entry(l)}<p style="white-space:pre-wrap">${esc(S.notes[l.id])}</p></div>`).join('')||'<p>Escreva suas dúvidas no campo de notas de cada aula. Elas aparecerão aqui.</p>'}</section>
  <section class="stack"><h2>Aulas salvas</h2>${marked.map(entry).join('')||'<p>Use o marcador no alto de uma aula para guardá-la.</p>'}</section>
  <div class="panel stack"><h3>Progresso e backup</h3><p>O registro fica no navegador deste dispositivo. Antes de apagar os dados do site ou trocar de computador, baixe o backup e importe no novo navegador. Guarde seus arquivos .blend separadamente.</p><div class="row">${act(ico('download')+'Baixar backup','backup')}${act('Importar backup','load')}${act('Exportar resumo','txt')}</div><input type="file" hidden id="restore" accept=".json,application/json"></div></div>`;
  $('#restore').onchange=restore;
@@ -275,6 +313,10 @@ function readNotebook(a){
  }
  if(Number.isInteger(a.last)&&L[a.last])b.last=a.last;
  if(Array.isArray(a.quiz))b.quiz=a.quiz.filter(t=>typeof t==='string'&&/^\d+ de \d+ acertos$/.test(t)).slice(-20);
+ for(const l of L)l.steps.forEach((st,j)=>{
+  const id=l.id+'-'+j, record=a.drills?.[id];
+  if(st.exercise && record && typeof record==='object' && [1,2].includes(record.state) && Number.isSafeInteger(record.due) && record.due>0 && record.due<=8640000000000000)b.drills[id]={state:record.state,due:record.due};
+ });
  b.practice=safePractice(a.practice);
  return b;
 }
@@ -305,6 +347,20 @@ document.addEventListener('click',e=>{
  case 'layout':pop('Onde clicar no Blender',mapHTML());break;
  case 'map':{let wrap=b.closest('.list');wrap.querySelectorAll('.map button').forEach(el=>el.classList.remove('on'));b.classList.add('on');wrap.querySelector('#explain').textContent=mapTips[n];break}
  case 'eye':$('#eyeText').textContent=eyeTxt[n];$('#eyeView').src='media/olho'+n+'.webp';b.parentElement.querySelectorAll('button').forEach(el=>el.classList.toggle('selected',el===b));break;
+ case 'drill':{
+  const j=S.step[idx],id=idx+'-'+j;
+  if(!L[idx]?.steps[j]?.exercise)break;
+  if(!n)delete S.drills[id];
+  else S.drills[id]={state:n,due:Date.now()+(n===1?1:7)*day};
+  save();$('#drillState').innerHTML=drillStatus(id);
+  if(n===1)$('#drillHelp').open=true;
+  break
+ }
+ case 'repeatDrill':{
+  const [target,j]=v.split('-').map(Number);
+  if(!L[target]?.steps[j]?.exercise)break;
+  S.step[target]=j;save();location.hash='#aula/'+target;break
+ }
  case 'refStep':changeReference(b,n);break;
  case 'compareStep':compareCapture();break;
  case 'boxes':case 'nextBox':{
@@ -488,7 +544,11 @@ function academy(){
  ${heading('Formação profissional','Plano de formação','Comece sem experiência. Faça um projeto novo, traga evidência e revise. A trilha ampliada preserva as aulas e seu progresso anterior.')}
  <section class="panel stack"><h2>Comece hoje · primeira semana</h2><p>Use o Blender 4.5 LTS com as teclas padrão. Sessões de 25–60 minutos em dias úteis e uma prática maior quando tiver tempo. Não precisa comprar curso ou add-on antes de começar.</p>
  <div class="list">${[['Dia 1','Navegue, salve e empilhe três caixas',0],['Dia 2','Mover, girar, escalar',1],['Dia 3','Construa o primeiro banco',2],['Dia 4','Cor e primeira imagem',3],['Dia 5','Refaça o banco sem guia e altere altura',2],['Dia 6','Cadeira com suas medidas',4],['Dia 7','Revisão de memória e anote um erro',0]].map(([d,t,id])=>link('<span class="mono">'+d+'</span><span class="grow">'+t+'</span><small>'+L[id].title+'</small>','#aula/'+id,'entry')).join('')}</div>
- <div class="row">${link(ico('play',16,true)+'Iniciar ou retomar','#aula/'+resume(),'btn primary')}${link('Treino de atalhos','#atalhos','btn')}</div></section>
+ <div class="row">${link(ico('play',16,true)+'Iniciar ou retomar','#aula/'+resume(),'btn primary')}${link('Treino de atalhos','#atalhos','btn')}</div>
+ <details class="tip"><summary>Projeto da semana · um canto do Mercado Lua</summary>
+ <div class="list"><p>Guarde os arquivos de cada dia. Para a entrega, crie mercado_semana01.blend. Use File › Append, abra cada arquivo e entre em Collection para trazer só os móveis. Use o banco, a mesa como balcão e uma caixa sobre ele. Se trouxer uma cópia das caixas da aula 1, reduza o tamanho antes de posicioná-la.</p>
+ <p>Confira os apoios em vista frontal. Fotografe o canto pela câmera, salve um PNG e depois mude a composição sem rever a aula. Compare os dois enquadramentos a uma distância de braço. Qual mostra melhor onde a Lia trabalharia?</p>
+ ${link('Medidas do balcão · aula 6','#aula/5','link orange')}</div></details></section>
  <section class="panel stack"><div class="spread"><h2>Meta de prática · 1.200 h</h2><small>Estimativa total, não garantia de domínio</small></div><p>As aulas guiadas somam ${Math.round(L.reduce((a,l)=>a+l.mins,0)/60)} h estimadas. Complete o restante com reconstruções independentes, variações, estudos de vida real e projetos, ajustando o ritmo ao seu trabalho.</p>
  ${academyGroups.map(([t,from,to,h])=>`<div class="list"><div class="spread"><strong>${t}</strong><small>${h} h</small></div>${bar(h,200)}${link('Rever fundamentos','#aula/'+from,'link orange')}</div>`).join('')}
  <p class="sub">Tente 5–10 h por semana; 1.200 h representam aproximadamente 2,3–4,6 anos nessa cadência. A evolução não depende de completar horas fixas.</p></section>
