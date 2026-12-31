@@ -95,3 +95,20 @@ dialog{padding:0;background:#171a20;border-radius:17px;border:1px solid #414651;
 
 
 #meshCanvas{width:100%;height:auto;display:block;background:#161b20;border:1px solid #3a4853;border-radius:12px;touch-action:none;cursor:grab}#meshCanvas:active{cursor:grabbing}#meshCanvas:focus-visible{outline:2px solid #ec893f}#glossList p{margin:0}
+
+/* Comparação de uma etapa sem avançar o caderno. */
+.stepReference,.meshBench,.shotPair>div{min-width:0}
+.stepReference [aria-pressed="true"],.meshTabs [aria-pressed="true"]{color:#15181b;background:var(--orange);border-color:var(--orange)}
+.stepReference .art img{height:auto;max-height:420px;object-fit:contain}
+.meshTabs,.shotPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.meshTabs button,.stepReference button{white-space:normal;overflow-wrap:anywhere}
+.meshBench select,#stepShot{max-width:100%;min-width:0}
+.shotPair img{width:100%;max-height:60vh;object-fit:contain;margin-top:8px}
+.shotPair img[hidden]{display:none}
+@media(max-width:680px){
+ .shotPair{grid-template-columns:1fr}
+ .shotPair img{max-height:32vh}
+ .meshTabs button{padding:10px 6px;font-size:.83rem}
+ .meshBench .filters{align-items:stretch}
+ .meshBench .filters select{width:100%}
+}
