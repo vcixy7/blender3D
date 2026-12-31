@@ -121,12 +121,70 @@ function compareCapture(){
  };
 }
 
+// Projeções das caixas de 2 m. Cada par representa X e Z do centro, em metros.
+const boxStages=[
+ {title:'Apoie a primeira caixa',centers:[[0,1]],keys:['G','Z','1','Enter'],
+  action:'Abra cubo_v001.blend. Use Ctrl+Shift+S e salve como caixas_v001.blend. Em Object Mode, selecione o cubo de 2 m. Com o ponteiro sobre a vista 3D, pressione uma tecla por vez para subir 1 m.',
+  check:'A base toca a grade. O centro fica a 1 m do chão, metade da altura.',
+  help:'Abra N › Item. Em Location, deixe X e Y em 0 e Z em 1. Confira se Dimensions mostra 2 m nos três eixos.'},
+ {title:'Faça uma fileira',centers:[[0,1],[2,1]],keys:['Shift+D','X','2','Enter'],
+  action:'Com a primeira caixa selecionada, duplique e desloque a cópia 2 m para a direita no eixo X. Mantenha a cópia selecionada.',
+  check:'Duas caixas lado a lado, sem fresta. Os centros ficam a uma largura de distância.',
+  help:'Se apertou Esc após duplicar, a cópia pode estar sobre a original. Conte os cubos no Outliner. Com dois cubos, selecione a cópia e ajuste Location para X 2, Y 0, Z 1. Com um só, use Object › Duplicate Objects antes de ajustar.'},
+ {title:'Empilhe a terceira caixa',centers:[[0,1],[2,1],[2,3]],keys:['Shift+D','Z','2','Enter'],
+  action:'Duplique a caixa da direita e suba a nova cópia 2 m no eixo Z. Orbite para conferir os encaixes. Salve com Ctrl+S.',
+  check:'Três cubos formam um degrau. O topo fica a 4 m do chão. Na vista de cima aparecem só dois quadrados, pois um cubo encobre o outro.',
+  help:'O valor 2 é o deslocamento. O centro da cópia sobe de 1 para 3 m. Para corrigir pelo painel N › Item, use Location X 2, Y 0, Z 3. Salve novamente.'}
+];
+function boxProjection(centers,view){
+ const project=([x,y,z])=>view===1?[120+x*40,200-z*40]:view===2?[120+x*40,120-y*40]:[122+38*x-21*y,208-12*x-12*y-38*z];
+ const pts=points=>points.map(p=>project(p).join(',')).join(' ');
+ const line=(a,b)=>`<polyline points="${pts([a,b])}" fill="none" stroke="#353e46"/>`;
+ const grid=view===1?line([-4,0,0],[6,0,0]):Array.from({length:11},(_,i)=>i-4).map(i=>line([-4,i,0],[6,i,0])+line([i,-4,0],[i,4,0])).join('');
+ const boxes=centers.map(([x,z],i)=>{
+  const colors=i===centers.length-1?['#ffb375','#b9552a','#ff873e']:['#b1d7cf','#41726f','#649e96'];
+  const faces=[[[x-1,-1,z+1],[x+1,-1,z+1],[x+1,1,z+1],[x-1,1,z+1]],
+   [[x-1,-1,z-1],[x-1,1,z-1],[x-1,1,z+1],[x-1,-1,z+1]],
+   [[x-1,-1,z-1],[x+1,-1,z-1],[x+1,-1,z+1],[x-1,-1,z+1]]];
+  return faces.map((f,j)=>view===0||(view===1?j===2:j===0)?`<polygon points="${pts(f)}" fill="${colors[j]}" stroke="#151c21" stroke-width="1.6" stroke-linejoin="round"/>`:'').join('');
+ });
+ // Na vista oblíqua a caixa à esquerda está mais próxima.
+ if(view===0)boxes.reverse();
+ return `<svg viewBox="0 0 320 240" role="img" aria-label="Esquema de ${centers.length} caixa(s), ${['vista oblíqua','vista frontal','vista superior'][view]}" style="width:100%;max-width:340px;margin:auto;background:#10151b;border-radius:12px">${grid}${boxes.join('')}</svg>`;
+}
+function boxLesson(stage=0,view=0){
+ const s=boxStages[stage];
+ return `<div class="list">
+ <div class="row" role="group" aria-label="Etapas das caixas">${boxStages.map((a,i)=>`<button class="small ${stage===i?'selected':''}" aria-pressed="${stage===i}" data-act="boxes" data-tab="stage" data-val="${i}" data-view="${view}">${['Apoiar','Duplicar','Empilhar'][i]}</button>`).join('')}</div>
+ <h3>${s.title}</h3><p>${rich(s.action)}</p>
+ <div class="row">${s.keys.map(k=>'<kbd>'+k+'</kbd>').join(' → ')}</div>
+ ${boxProjection(s.centers,view)}
+ <div class="row" role="group" aria-label="Vista do esquema">${['Em 3D','Frente','Topo'].map((label,i)=>`<button class="small ${view===i?'selected':''}" aria-pressed="${view===i}" data-act="boxes" data-tab="view" data-val="${stage}" data-view="${i}">${label}</button>`).join('')}</div>
+ <small>Esquema em metros · A caixa em laranja é a selecionada. No Blender, procure o contorno laranja.</small>
+ <div class="success"><strong>Confira no Blender</strong>${s.check}</div>
+ <details class="tip"><summary>Como corrigir pelo painel?</summary><p>${rich(s.help)}</p></details>
+ ${stage<2?act('Avançar · '+boxStages[stage+1].title,'nextBox','',stage+1):
+ `<h3>Agora inverta o degrau</h3><p>Sem duplicar, mova a caixa superior para cima da esquerda. Qual é o deslocamento em X?</p>
+ <div class="row">${[-2,0,2].map(x=>act(x+' m','boxAnswer','small',x)).join('')}</div><p role="status" id="boxResult"></p>
+ <details class="tip"><summary>Conferir depois de tentar</summary><p>Use <kbd>G</kbd> → <kbd>X</kbd> → <kbd>-</kbd> → <kbd>2</kbd> → <kbd>Enter</kbd>. Em Location, confira X 0, Y 0 e Z 3. Salve uma cópia como caixas_v002.blend. Para a aula 2, volte ao cubo_v001.blend.</p>${boxProjection([[0,1],[2,1],[0,3]],1)}</details>`}
+ </div>`;
+}
+function firstBuild(){
+ return `<details class="box" open><summary>Caixas do Mercado Lua · opcional · +5 min</summary>
+ <div class="inner stack"><p>Monte o estoque da loja da Lia com três cubos. O exercício usa uma cópia e o mapa de teclas padrão do Blender.</p>
+ <div id="firstBuild" tabindex="-1">${boxLesson()}</div></div></details>`;
+}
+function delivery(l){
+ const goal=`<div class="success"><strong>Critério de entrega</strong>${rich(l.test)}</div>`;
+ return l.id===0?goal:`<details class="tip"><summary>Conferir o resultado depois de tentar</summary>${goal}</details>`;
+}
+
 function study(){
  let l=L[idx],m=M[l.mod],a=group(l.mod),p=S.step[idx]??0,n=l.steps.length,s=l.steps[p],end=p===n,bench=lessonBench(idx,p);
  S.last=idx;S.step[idx]=p;save();
  let links=[l.file,...(l.other||[])].filter(Boolean);
  main.innerHTML=`<div class="path"><a href="#aulas">Aulas</a> / <a href="#aulas/${l.mod}">${m.name}</a> / ${num(idx+1)}</div><div class="lesson"><div class="column">
- <section class="list"><div class="spread"><div class="meta">${ico('time',16)} ${l.mins} min <i></i> ${m.level} ${S.done[idx]?'<strong class="done">Concluída</strong>':''}</div>${act(ico('save',17,!!S.fav[idx])+(S.fav[idx]?'Salva':'Salvar aula'),'fav','small '+(S.fav[idx]?'selected':''))}</div><h1>${esc(l.title)}</h1><p>${rich(l.goal)}</p></section>
+ <section class="list"><div class="spread"><div class="meta">${ico('time',16)} ${l.mins} min <i></i> ${m.level} ${S.done[idx]?'<strong class="done">Concluída</strong>':''}</div>${act(ico('save',17,!!S.fav[idx])+(S.fav[idx]?'Salva':'Salvar aula'),'fav','small '+(S.fav[idx]?'selected':''))}</div><h1>${esc(l.title)}</h1><p>${rich(l.goal)}</p>${idx===0?'<small>Depois de salvar, escolha Fazer desafio para montar as três caixas da loja da Lia em mais 5 minutos.</small>':''}</section>
  <section class="panel stack" id="stage">
  <div class="spread"><span class="tagline">${end?'Prática independente':'Passo '+(p+1)+' de '+n}</span>${act('Onde clicar?','layout','plain')}</div>
  <div class="segments">${[...l.steps,{}].map((step,j)=>`<button type="button" title="${j===n?'Desafio':'Passo '+(j+1)}" aria-label="${j===n?'Desafio':'Passo '+(j+1)}" data-act="step" class="${j<p?'seen':j===p?'here':''}" data-val="${j}"></button>`).join('')}</div>
@@ -135,7 +193,7 @@ function study(){
  ${l.video?`<div class="spread"><small>Estudo de referência · ${fileNames[videos.indexOf(l.video.slice(6,-4))]||'Movimento'}</small>${act(ico('video')+'Ver movimento','movie','small',l.video)}</div>`:''}
  <div class="success"><strong>O que observar</strong>${rich(s.check)}</div>
  <details class="tip"><summary>Não consegui. O que posso tentar?</summary><p>${rich(s.alt)}</p></details>`:
- `<h2>Agora, sem copiar</h2><p class="read">${rich(l.challenge)}</p><div class="success"><strong>Critério de entrega</strong>${rich(l.test)}</div>${reviewLabels.map((label,j)=>`<label class="check"><input type="checkbox" data-test="${j}" ${(S.test[idx]||[])[j]?'checked':''} ${S.done[idx]?'disabled':''}>${label}</label>`).join('')}${S.done[idx]?act('Reabrir para praticar','reopen','plain'):'<small>Confirme os três itens para concluir.</small>'}`}
+ `<h2>Agora, sem copiar</h2><p class="read">${rich(l.challenge)}</p>${delivery(l)}${idx===0?firstBuild():""}${reviewLabels.map((label,j)=>`<label class="check"><input type="checkbox" data-test="${j}" ${(S.test[idx]||[])[j]?'checked':''} ${S.done[idx]?'disabled':''}>${label}</label>`).join('')}${S.done[idx]?act('Reabrir para praticar','reopen','plain'):'<small>Confirme os três itens para concluir.</small>'}`}
  <div class="spread">${p?act('Voltar','step','',p-1):idx?link('Aula anterior','#aula/'+(idx-1),'btn small'):''}${!end?act(p+1<n?'Próximo passo':'Fazer desafio','step','primary',p+1):S.done[idx]?link(idx<L.length-1?'Próxima aula':'Ver meu caderno',idx<L.length-1?'#aula/'+(idx+1):'#caderno','btn primary'):'<button data-act="finish" id="finish" class="primary">Concluir aula</button>'}</div></section>
  ${practiceLink(l)}${toolsFor(l)}${academyLinks(l)}
  <section class="panel stack">${notesField(l)}</section>
@@ -249,6 +307,14 @@ document.addEventListener('click',e=>{
  case 'eye':$('#eyeText').textContent=eyeTxt[n];$('#eyeView').src='media/olho'+n+'.webp';b.parentElement.querySelectorAll('button').forEach(el=>el.classList.toggle('selected',el===b));break;
  case 'refStep':changeReference(b,n);break;
  case 'compareStep':compareCapture();break;
+ case 'boxes':case 'nextBox':{
+  const target=$('#firstBuild'),view=Number(b.dataset.view||0);
+  target.innerHTML=boxLesson(n,view);
+  if(t==='nextBox'){target.focus({preventScroll:true});target.scrollIntoView({block:'start'})}
+  else target.querySelector('[data-tab="'+b.dataset.tab+'"][aria-pressed="true"]').focus({preventScroll:true});
+  break
+ }
+ case 'boxAnswer':$('#boxResult').textContent=n===-2?'Isso! De X = 2 até X = 0, o deslocamento é −2 m. Faça a mudança no Blender e confira pela frente.':n===0?'Zero é a posição de chegada. Quanto falta percorrer a partir de X = 2?':'Com +2 m a caixa iria para a direita, até X = 4. Tente o sentido oposto.';break;
  case 'step':gotoStep(n);break;case 'fav':S.fav[idx]=!S.fav[idx];save();b.innerHTML=ico('save',17,S.fav[idx])+(S.fav[idx]?'Salva':'Salvar aula');b.classList.toggle('selected',S.fav[idx]);break;
  case 'materials':case 'external':$('#'+t).scrollIntoView();break;case 'notear':$('#note').focus();break;
  case 'finish':finish();break;case 'reopen':delete S.done[idx];delete S.test[idx];delete S.due[idx];gotoStep(0);break;
@@ -421,7 +487,7 @@ function academy(){
  main.innerHTML=`<div class="column">
  ${heading('Formação profissional','Plano de formação','Comece sem experiência. Faça um projeto novo, traga evidência e revise. A trilha ampliada preserva as aulas e seu progresso anterior.')}
  <section class="panel stack"><h2>Comece hoje · primeira semana</h2><p>Use o Blender 4.5 LTS com as teclas padrão. Sessões de 25–60 minutos em dias úteis e uma prática maior quando tiver tempo. Não precisa comprar curso ou add-on antes de começar.</p>
- <div class="list">${[['Dia 1','Navegue, selecione e salve',0],['Dia 2','Mover, girar, escalar',1],['Dia 3','Construa o primeiro banco',2],['Dia 4','Cor e primeira imagem',3],['Dia 5','Refaça o banco sem guia e altere altura',2],['Dia 6','Cadeira com suas medidas',4],['Dia 7','Revisão de memória e anote um erro',0]].map(([d,t,id])=>link('<span class="mono">'+d+'</span><span class="grow">'+t+'</span><small>'+L[id].title+'</small>','#aula/'+id,'entry')).join('')}</div>
+ <div class="list">${[['Dia 1','Navegue, salve e empilhe três caixas',0],['Dia 2','Mover, girar, escalar',1],['Dia 3','Construa o primeiro banco',2],['Dia 4','Cor e primeira imagem',3],['Dia 5','Refaça o banco sem guia e altere altura',2],['Dia 6','Cadeira com suas medidas',4],['Dia 7','Revisão de memória e anote um erro',0]].map(([d,t,id])=>link('<span class="mono">'+d+'</span><span class="grow">'+t+'</span><small>'+L[id].title+'</small>','#aula/'+id,'entry')).join('')}</div>
  <div class="row">${link(ico('play',16,true)+'Iniciar ou retomar','#aula/'+resume(),'btn primary')}${link('Treino de atalhos','#atalhos','btn')}</div></section>
  <section class="panel stack"><div class="spread"><h2>Meta de prática · 1.200 h</h2><small>Estimativa total, não garantia de domínio</small></div><p>As aulas guiadas somam ${Math.round(L.reduce((a,l)=>a+l.mins,0)/60)} h estimadas. Complete o restante com reconstruções independentes, variações, estudos de vida real e projetos, ajustando o ritmo ao seu trabalho.</p>
  ${academyGroups.map(([t,from,to,h])=>`<div class="list"><div class="spread"><strong>${t}</strong><small>${h} h</small></div>${bar(h,200)}${link('Rever fundamentos','#aula/'+from,'link orange')}</div>`).join('')}
