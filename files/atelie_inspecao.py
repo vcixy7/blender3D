@@ -1,5 +1,5 @@
 """Inspeção local, somente leitura. Blender 4.3+. Não instala dependências."""
-bl_info = {"name": "Ateliê 3D • Inspeção", "version": (1, 0, 0),
+bl_info = {"name": "Ateliê 3D • Inspeção", "version": (1, 1, 0),
            "blender": (4, 3, 0), "category": "Mesh",
            "location": "Vista 3D > N > Ateliê"}
 import bpy
@@ -78,6 +78,102 @@ class ATELIE_OT_check(bpy.types.Operator):
         return {'FINISHED'}
 
 
+# Medidas em metros, tolerância em metros. O primeiro caso é a cena didática.
+BENCH_CASES = {
+    'LAB': ('Oficina', .44, .40, .45, .025),
+    'A': ('Vitrine', .60, .32, .48, .030),
+    'B': ('Vitrine revisada', .60, .32, .62, .030),
+    'C': ('Projetor', .54, .38, .40, .030),
+}
+
+
+def bench_check(objects, case, depsgraph, scale=1.0):
+    """Compara limites da geometria avaliada. Não depende dos nomes das peças."""
+    if len(objects) != 5 or any(obj.type != 'MESH' for obj in objects):
+        raise ValueError("Selecione cinco malhas separadas, um tampo e quatro pés.")
+    bounds = []
+    for obj in objects:
+        evaluated = obj.evaluated_get(depsgraph)
+        if not evaluated.data.vertices:
+            raise ValueError("A seleção inclui uma malha vazia.")
+        low = [float('inf')]*3
+        high = [-float('inf')]*3
+        world = evaluated.matrix_world
+        for vert in evaluated.data.vertices:
+            pt = world @ vert.co
+            for k in range(3):
+                low[k] = min(low[k], pt[k]*scale)
+                high[k] = max(high[k], pt[k]*scale)
+        bounds.append((obj.name, low, high))
+    _, w, d, h, inset = BENCH_CASES[case]
+    # With the tabletop horizontal, its XY area exceeds each leg's.
+    bounds.sort(key=lambda b:(b[2][0]-b[1][0])*(b[2][1]-b[1][1]))
+    name, low, high = bounds.pop()
+    cx, cy = ((high[k] + low[k])/2 for k in (0,1))
+    bottom = low[2]
+    errors = []
+    def verify(part, field, actual, target):
+        if abs(actual-target) > .0010001:
+            errors.append(f"{part} · {field} · {actual*1000:.1f} mm (alvo {target*1000:.1f})")
+    for k, target in enumerate((w,d,.04)):
+        verify(name, 'tamanho '+'XYZ'[k], high[k]-low[k], target)
+    verify(name, 'altura do topo', high[2], h)
+    corners = set()
+    for leg, lo, hi in bounds:
+        verify(leg, 'base', lo[2], 0)
+        verify(leg, 'encontro com tampo', hi[2], bottom)
+        signs = []
+        for k, center in enumerate((cx,cy)):
+            verify(leg, 'tamanho '+'XY'[k], hi[k]-lo[k], .05)
+            plus = (lo[k]+hi[k])/2 > center
+            signs.append(plus)
+            gap = high[k]-hi[k] if plus else lo[k]-low[k]
+            verify(leg, 'recuo '+'XY'[k], gap, inset)
+        corners.add(tuple(signs))
+    if len(corners) != 4:
+        errors.append("Distribuição · confira se há um pé em cada canto.")
+    return errors
+
+
+class ATELIE_OT_bench(bpy.types.Operator):
+    bl_idname = "atelie.conferir_banco"
+    bl_label = "Conferir os quatro apoios"
+    bl_description = "Confere medidas e recuos sem editar a cena"
+    caso: bpy.props.EnumProperty(name="Pedido", items=[
+        (k, v[0], "Conferir medidas de " + v[0]) for k,v in BENCH_CASES.items()])
+
+    @classmethod
+    def poll(cls, context):
+        return context.mode == 'OBJECT'
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self, width=380)
+
+    def execute(self, context):
+        unit = context.scene.unit_settings
+        scale = unit.scale_length if unit.system != 'NONE' else 1.0
+        try:
+            issues = bench_check(context.selected_objects, self.caso,
+                                 context.evaluated_depsgraph_get(), scale)
+        except ValueError as e:
+            self.report({'WARNING'},str(e))
+            return {'CANCELLED'}
+
+        def draw(menu, ctx):
+            layout = menu.layout
+            layout.label(text=BENCH_CASES[self.caso][0] + "  •  tolerância de 1 mm")
+            if issues:
+                for item in issues[:9]:
+                    layout.label(text=item)
+                if len(issues)>9:
+                    layout.label(text=f"Mais {len(issues)-9} diferenças. Ajuste e teste novamente.")
+            else:
+                layout.label(text="As dimensões e posições testadas estão dentro da tolerância.")
+            layout.label(text="Confira visualmente os contatos, o acabamento e a malha.")
+        context.window_manager.popup_menu(draw, title="Ateliê 3D • Medidas", icon='DRIVER_DISTANCE')
+        return {'FINISHED'}
+
+
 class ATELIE_PT_check(bpy.types.Panel):
     bl_idname = "ATELIE_PT_check"
     bl_label = "Inspeção local"
@@ -88,9 +184,13 @@ class ATELIE_PT_check(bpy.types.Panel):
     def draw(self, context):
         self.layout.label(text="Selecione uma malha em Object Mode.")
         self.layout.operator("atelie.verificar")
+        self.layout.separator()
+        self.layout.label(text="Estúdio 01 · Tampo e 4 pés")
+        self.layout.operator("atelie.conferir_banco")
 
 
 def register():
+    bpy.utils.register_class(ATELIE_OT_bench)
     bpy.utils.register_class(ATELIE_OT_check)
     bpy.utils.register_class(ATELIE_PT_check)
 
@@ -98,6 +198,7 @@ def register():
 def unregister():
     bpy.utils.unregister_class(ATELIE_PT_check)
     bpy.utils.unregister_class(ATELIE_OT_check)
+    bpy.utils.unregister_class(ATELIE_OT_bench)
 
 
 if __name__ == "__main__":
