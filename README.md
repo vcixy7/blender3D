@@ -1,21 +1,71 @@
-# Ateliê 3D · Blender para animação no universo DIEP
+# Ateliê 3D DIEP · Formação e laboratórios de produção
 
 ![Lia no Mercado Lua](media/hero.webp)
 
-Comece com o cubo inicial, construa o Mercado Lua e dirija um curta de suspense. A trilha interativa reúne **117 aulas em 18 módulos**, 523 etapas e 13 práticas de estúdio com mais 64 etapas. Há também 38 atalhos para treinar e 130 referências.
+A formação reúne a base `bee577f`, os estudos visuais, o Estúdio e os laboratórios de produção. As **117 aulas em 18 módulos**, as 523 etapas, as 13 práticas, os clipes e os arquivos de referência continuam na pasta. O [diagnóstico da edição anterior](files/Atelie-3D-Diagnostico.pdf) descreve as lacunas, os 18 projetos e uma proposta de avaliação com alunos. A página 2 revela a correção da oficina.
 
-[Baixar o curso inteiro](https://github.com/vcixy7/blender3D/archive/refs/heads/main.zip) · [Baixar os 17 modelos](./files/modelos.zip?raw=true) · [Abrir a apostila](./Blender_DIEP.pdf) · [Ver a virada da Lia](./media/pratica/virada.mp4?raw=true)
+## Do primeiro objeto à produção independente
 
-## Abrir o curso no computador
+| Etapa | Trabalho | Evidência |
+| --- | --- | --- |
+| Começo | Aulas 1 a 4 e oficina do banco | Medidas, vista frontal e correção de dois apoios |
+| Fundamentos | Aulas 5 a 35, mobiliário, cenário e movimento | Um objeto com mecanismo, um ambiente e uma ação curta |
+| Aplicação | Aulas 36 a 86, Lia, Vigia, atuação e direção | Poses intermediárias, estudo de tecidos, plano e primeira revisão |
+| Aprofundamento | Aulas 87 a 117 e Laboratórios de produção | 31 decisões técnicas, cenas próprias e uma comparação entre versões |
+| Autonomia | Estúdio, avaliação externa e retomada | Projeto inédito, alteração de escopo, teste após intervalo e crítica independente |
 
-1. Extraia o ZIP do curso inteiro. Abra a pasta que contém `index.html` e `iniciar.py`.
-2. Com Python 3.9 ou mais recente instalado, abra o terminal nessa pasta. No Windows, digite `py iniciar.py`. No macOS ou Linux, use `python3 iniciar.py`. O programa usa somente a biblioteca padrão.
-3. O curso abrirá em [127.0.0.1 na porta 8000](http://127.0.0.1:8000/). Mantenha o terminal aberto durante a sessão. Para encerrar, pressione Ctrl+C nele.
-4. Escolha **Começar curso**. Reserve 15 minutos para selecionar, orbitar, reenquadrar e salvar o primeiro cubo. O aplicativo lê `curso.json` pelo servidor local. Abrir somente o HTML por duplo clique pode bloquear essa leitura.
+Na página inicial, escolha **Laboratórios de produção**. Comece pelo caso que mais se aproxima da sua dificuldade. Cada laboratório apresenta um arquivo A para investigar e um B para conferir depois da tentativa. Os 31 casos possuem perguntas, justificativas, tarefas e critérios de entrega individuais. As cenas A e B são compartilhadas por tema. O Caderno preserva escolhas e relatos separados das notas de conclusão.
 
-O site local funciona sem internet para as aulas, imagens, clipes e modelos incluídos. As referências externas exigem conexão e algumas são pagas. Os 11 vídeos locais são estudos visuais sem narração. Os modelos foram testados no Blender 4.3.2. A trilha também orienta quem usa 4.5 LTS com mapa de teclas padrão.
+| Laboratório | Aula central | Variável isolada |
+| --- | --- | --- |
+| Carcaça do rádio | 89 | Escala antes do chanfro |
+| Perspectiva da Lia | 92 | Distância de observação com enquadramento aproximado |
+| Reflexos | 97 | Rugosidade do material |
+| Dobra de cotovelo | 103 | Distribuição das influências entre os ossos |
+| Fachada modular | 110 | Distância entre as origens |
+| Continuidade de câmera | 114 | Lado do eixo da ação |
 
-**Transferência de progresso.** Na versão que você já usa, abra Caderno e escolha **Baixar backup**. Na outra versão use **Importar backup**. Cada endereço e navegador mantém seus próprios registros. As notas, revisões e avaliações não são enviadas para o GitHub. Guarde as cenas que você editar em uma pasta à parte.
+Também há 108 vistas recuperadas da edição visual. Em 41 passos, abra **Outra vista deste estudo** para preservar a comparação com o arquivo de referência da aula. Há 67 vistas em passos da Lia e do Vigia, além dos estudos de cadeira, casa, cão, retrato e piscada. O busto de estudo tem proporções próprias e não substitui o conceito original.
+
+## Abrir o curso
+
+1. Extraia a pasta completa. Abra [index.html](index.html) com um navegador atual. Em caso de bloqueio de arquivos locais ou para usar um endereço estável, abra o terminal nesta pasta e rode `py iniciar.py` no Windows ou `python3 iniciar.py` no Linux ou macOS, com Python 3.9 ou posterior. O endereço é [127.0.0.1 na porta 8000](http://127.0.0.1:8000/). Encerre o servidor com Ctrl+C.
+2. Para migrar, baixe primeiro o backup no **Caderno** da versão antiga. Faça um backup do destino caso ele já tenha anotações. Abra o novo Caderno e importe o arquivo. A importação substitui os registros da versão aberta. Não importe registros desta edição em uma edição antiga, que poderá ignorar os projetos.
+3. Estude as quatro primeiras aulas e abra **Estúdio → Banco de vitrine → Oficina de diagnóstico**. A cena da oficina tem medidas diferentes do trabalho autoral. Tente a correção antes de conferir as pistas. Depois abra uma cena vazia para o projeto próprio.
+
+Aulas e mídias incluídas funcionam localmente. Consulte páginas externas com conexão. O navegador armazena os registros por origem e pode tratar os arquivos locais de forma diferente. Use um perfil por aluno. Salve backups periódicos e mantenha seus arquivos de produção em pasta própria.
+
+## Como estudar
+
+- **Aulas** ensinam uma operação e o resultado esperado. Use **Tentar de memória** para ocultar a orientação. Os 73 exercícios originais mantêm as próprias tarefas. As demais 450 etapas usam o resultado já descrito na aula como alvo da repetição.
+- **Práticas** reúnem estudos dirigidos e comparações com referências. O critério anterior de 8/10 sem zeros continua válido para registrar a prática. Uma nota 1 indica ajuda ou lacuna.
+- **Estúdio** propõe 18 pedidos autorais com 54 testes. Escolha a formação completa ou um dos quatro percursos de foco. Abrir um percurso mantém o registro dos outros. A revisão do módulo não bloqueia o acesso às aulas.
+
+### Como avaliar um projeto
+
+1. Combine o prazo e a referência. Guarde a primeira versão. Preencha o nome do arquivo, o tempo, uma decisão e o resultado de cada teste. A nota 0 indica falha ou ausência de prova, 1 indica resultado parcial ou com ajuda e 2 indica execução independente. Se algum teste ficar abaixo de 2, o diário guarda a tentativa e indica uma forma de investigar. Revise o trecho e refaça.
+2. Ao registrar os três testes com nota 2, abra a mudança de direção. Salve uma versão diferente, preservando a anterior. Teste o que mudou e o que precisava continuar funcionando. Depois, abra um novo problema. O intervalo sugerido é de 7 dias, ou 14 no projeto final. O diário identifica tentativas antecipadas.
+3. Entregue os arquivos e a ficha a outra pessoa. Peça que ela tente reproduzir um quadro e dê um exemplo do problema mais importante. Registre a crítica e o reteste. A etapa pode ficar aberta até receber um retorno. Os registros de crítica e as evidências são relatos do aluno. O app não envia arquivos nem autentica o revisor.
+4. Após 30 dias da solução do novo problema, o Caderno libera um teste curto. Se precisar de apoio, a tarefa volta no dia seguinte. As datas usam o relógio do dispositivo. Não há notificações externas. Exporte o diário para levar as observações ao revisor.
+
+### Oficina do banco
+
+O [complemento local](files/atelie_inspecao.py) para Blender 4.3 ou posterior é opcional. Veja a aula 3. Selecione cinco malhas separadas, com o tampo horizontal e largura em X. Use **N → Ateliê → Conferir os quatro apoios**. Escolha Oficina, Vitrine, Vitrine revisada ou Projetor conforme o pedido. O teste usa os limites da geometria avaliada e tolerância de 1 mm. Ele não garante contato físico em formas curvas, qualidade visual, topologia ou autoria.
+
+## Manutenção e verificação
+
+O conteúdo dos novos projetos está em `projetos.js`. A interface do Estúdio, a retomada e o diário estão em `estudio.js` e `estudio.css`. Após editar `curso.json` ou `media/academia/malhas.json`, execute `python3 atualizar_dados.py` para atualizar a cópia usada por abertura direta.
+
+Na pasta do curso, os comandos abaixo testam a lógica de renderização e o armazenamento com um documento simulado em Node.js e conferem os objetos em segundo plano no Blender.
+
+```sh
+node teste_curso.cjs
+node teste_estudio.cjs
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P teste_medidas.py
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P teste_laboratorios.py
+```
+
+A verificação desta cópia cobriu os testes em Node.js e as medições com Blender 4.3.2. A apresentação visual em um navegador real, o uso do complemento por meio dos menus e a eficácia da formação com uma turma ainda precisam de avaliação.
 
 ## Academia e pesquisa
 

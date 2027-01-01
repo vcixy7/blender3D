@@ -1,0 +1,17 @@
+ATELIÊ 3D DIEP    /    FORMAÇÃO E LABORATÓRIOS DE PRODUÇÃO
+
+1. Extraia a pasta inteira antes de abrir index.html no navegador. Não separe o HTML das demais pastas. O curso também mantém o iniciador local em Python. No Windows, use py iniciar.py para estudar sempre no mesmo endereço.
+
+2. Se já usa uma edição anterior, abra o Caderno daquela edição e baixe um backup antes de qualquer importação. Em seguida, abra o Caderno desta cópia e importe o JSON. A importação substitui os registros da edição aberta. Guarde os dois backups e não volte a gravar progresso novo em uma versão antiga. Caminhos e navegadores diferentes podem guardar dados separados.
+
+3. Se está começando, faça as aulas 1 a 4. Depois entre em Estúdio > Banco de vitrine > Oficina de diagnóstico. Baixe o arquivo de exercício e tente descobrir o que acontece com os pés do banco. O PDF em files contém a resposta na página 2. Abra depois da tentativa.
+
+4. Na página inicial, abra Laboratórios de produção. Escolha um dos seis temas, salve a cena A como cópia e escreva uma hipótese. Confira B só depois de tentar. Cada aula de 87 a 117 tem seu próprio caso de diagnóstico. Para navegar pelos pré-requisitos, use os links de fundamento de cada caso.
+
+Use Tentar de memória em qualquer etapa. Se precisar consultar um passo, agende uma nova tentativa para o dia seguinte. O Caderno também guarda o histórico das entregas do Estúdio. Uma aula concluída não equivale a um trabalho aprovado.
+
+5. Salve as cenas, imagens, vídeos e versões em pasta própria. Só o texto, as datas e as notas de avaliação ficam no Caderno. Ao estudar com outra pessoa no mesmo computador, use perfis separados de navegador e mantenha backups individuais.
+
+6. No Estúdio, exporte a ficha para um revisor antes de mostrar a sua nota. A crítica é combinada por você. O aplicativo não envia arquivos nem avalia automaticamente a qualidade artística.
+
+Para conferir as medidas da oficina e do projeto 01, a instalação do complemento é opcional. As instruções estão em Materiais da aula 3. Selecione cinco objetos separados, um tampo e quatro pés. Em N > Ateliê > Conferir os quatro apoios, escolha Oficina para a cena de treino, Vitrine para a primeira entrega, Vitrine revisada para a alteração ou Projetor para o problema novo.

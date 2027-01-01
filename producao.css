@@ -1,0 +1,10 @@
+.prod-grid,.prod-layout{display:grid;gap:22px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.prod-layout{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.prod .prod-img,.prod .art img{display:block;width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:10px}
+.prod .art{border-radius:10px}.prod a,.prod h1,.prod h2,.prod .diagnose{overflow-wrap:anywhere}
+.prod .diagnose{justify-content:flex-start;text-align:left;font-size:1rem;line-height:1.5}
+.prod .diagnose .mono{color:#ffab74}.prod textarea{min-height:88px}
+.prod .tip[open] summary{color:var(--orange);margin-bottom:12px}
+.prod .tip p{padding-top:0}.prod-grid .entry{gap:10px}
+.prod h2{font-size:1.55rem}.prod .entry .mono{color:var(--orange)}
+@media(max-width:840px){.prod-grid,.prod-layout{grid-template-columns:1fr}.prod .prod-layout>div,.prod .prod-layout>aside{display:contents}.prod .prod-layout>div>section:first-child{order:-3}.prod .prod-layout>aside>section:first-child{order:-2}.prod .prod-layout>section,.prod section{min-width:0}.prod .entry{font-size:.91rem}}

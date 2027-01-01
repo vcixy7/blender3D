@@ -1,6 +1,6 @@
 'use strict';
 const $=sel=>document.querySelector(sel),main=$('main'),dlg=$('dialog'),key='atelie-diep.v1',day=86400000;
-const icons={academia:'M2 9l10-5 10 5-10 5-10-5M6 11v6q6 5 12 0v-6',praticas:'M12 2 2 7l10 5 10-5-10-5ZM2 7v10l10 5 10-5V7M12 12v10',inicio:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',aulas:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',atalhos:'M2 5h20v14H2zM6 9h.4m3.6 0h.4m3.6 0h.4m3.6 0h.4M6 12h.4m3.6 0h.4m3.6 0h.4m3.6 0h.4M9 15h6',biblioteca:'M3 4v16M7 3v17m4-15v15m4-16 6 15',caderno:'M6 3h14v18H6zM3 7h5m-5 5h5m-5 5h5m3-10h5m-5 4h4',busca:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',play:'M6 3 20 12 6 21Z',video:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4Z',save:'M6 3h12v18l-6-4-6 4Z',check:'M4 12l5 5L20 6',download:'M12 3v12m-6-5 6 6 6-6M4 16v5h16v-5',zoom:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M7 10h6m-3-3v6',time:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7v5l3 2'};
+const icons={estudio:'M3 6h18v14H3zM8 6V3h8v3M3 11h18M10 11v3h4v-3',academia:'M2 9l10-5 10 5-10 5-10-5M6 11v6q6 5 12 0v-6',praticas:'M12 2 2 7l10 5 10-5-10-5ZM2 7v10l10 5 10-5V7M12 12v10',inicio:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',aulas:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',atalhos:'M2 5h20v14H2zM6 9h.4m3.6 0h.4m3.6 0h.4m3.6 0h.4M6 12h.4m3.6 0h.4m3.6 0h.4m3.6 0h.4M9 15h6',biblioteca:'M3 4v16M7 3v17m4-15v15m4-16 6 15',caderno:'M6 3h14v18H6zM3 7h5m-5 5h5m-5 5h5m3-10h5m-5 4h4',busca:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',play:'M6 3 20 12 6 21Z',video:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4Z',save:'M6 3h12v18l-6-4-6 4Z',check:'M4 12l5 5L20 6',download:'M12 3v12m-6-5 6 6 6-6M4 16v5h16v-5',zoom:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M7 10h6m-3-3v6',time:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7v5l3 2'};
 const ico=(name,n=18,fill=false)=>`<svg width="${n}" height="${n}" aria-hidden="true" viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
 const esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -14,7 +14,7 @@ const cover=i=>i>=12?`<div class="cover" aria-hidden="true" style="background-im
 const heading=(k,h,p)=>`<div class="list"><div class="tagline">${k}</div><h1>${h}</h1><p>${p}</p></div>`;
 let protectNotebook=false;
 let L,M,R,S,W,where='',idx=-1,quiz,timeout,local=true;
-const blank=()=>({version:1,last:null,step:{},fav:{},notes:{},test:{},done:{},practice:{},due:{},drills:{},quiz:[]});
+const blank=()=>({version:1,last:null,step:{},fav:{},notes:{},test:{},done:{},practice:{},studio:{},cases:{},route:0,due:{},drills:{},quiz:[]});
 const group=n=>L.filter(l=>l.mod===n),total=ls=>ls.filter(l=>S.done[l.id]).length;
 const progress=()=>`<div class="progress"><span>${total(L)} de ${L.length} aulas</span>${bar(total(L),L.length)}<strong>${Math.round(total(L)*100/L.length)}%</strong></div>`;
 const notice=t=>{$('#toast').textContent=t;clearTimeout(timeout);timeout=setTimeout(()=>$('#toast').textContent='',3500)};
@@ -28,23 +28,27 @@ function save(){try{
 function pop(title,html,large=false){$('#dt').textContent=title;$('#db').innerHTML=html;dlg.classList.toggle('large',large);if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 dlg.onclose=()=>{$('#db').innerHTML=''};
 dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
-const labels={inicio:'Início',aulas:'Aulas',praticas:'Práticas',atalhos:'Atalhos',biblioteca:'Biblioteca',academia:'Academia',caderno:'Caderno'};
+const labels={inicio:'Início',aulas:'Aulas',praticas:'Práticas',estudio:'Estúdio',atalhos:'Atalhos',biblioteca:'Biblioteca',academia:'Academia',caderno:'Caderno'};
 function render(){
  releaseLocal();
  if(dlg.open)dlg.close();
  let [page='inicio',arg]=location.hash.slice(1).split('/');where=(page==='aula'||Object.prototype.hasOwnProperty.call(labels,page))?page:'inicio';idx=/^\d+$/.test(arg)?Number(arg):-1;
+ if(page==='producao')where='producao';
  if(where==='aula'&&!L[idx])where='aulas';
+ if(where!=='aula')recallMode=false;
  $('nav').innerHTML=Object.entries(labels).map(([k,v])=>link(ico(k)+' '+v,'#'+k,(where==='aula'?'aulas':where)===k?'active':'')).join('');
  $('#tools').innerHTML=`<button id="find" data-act="search" aria-label="Buscar no curso">${ico('busca')}<span>Buscar</span><kbd>Ctrl K</kbd></button><button id="avatar" data-act="perfil" aria-label="Rotina de estudo">3D</button>`;
- document.title=(where==='aula'?L[idx].title:labels[where])+' • Ateliê 3D';
+ document.title=(where==='producao'?'Laboratórios de produção':where==='aula'?L[idx].title:labels[where])+' • Ateliê 3D';
  window.scrollTo(0,0);
- ({inicio:home,aulas:lessons,aula:study,praticas:practice,atalhos:keys,biblioteca:library,academia:academy,caderno:notes})[where]();
+ ({inicio:home,producao:productionPage,aulas:lessons,aula:study,praticas:practice,estudio:studioProject,atalhos:keys,biblioteca:library,academia:academy,caderno:notes})[where]();
 }
 function resume(){if(S.last===null)return 0;if(!S.done[S.last])return S.last;return (L.find(l=>l.id>S.last&&!S.done[l.id])||L.find(l=>!S.done[l.id]))?.id??S.last}
 function home(){
  main.innerHTML=`<section class="hero"><div class="tagline">Formação em Blender</div><h1>Do primeiro cubo<br>à cena final</h1><p>Modele objetos, dê vida a personagens e dirija um curta de suspense no universo da DIEP.</p><div class="row">${link(ico('play',16,true)+(S.last===null?'Começar curso':total(L)===L.length?'Revisar curso':'Continuar curso'),'#aula/'+resume(),'btn primary')}${act(ico('video',20)+'Ver prévia','movie','','media/demo.mp4')}</div></section>
+ ${productionBanner()}${projectBanner()}
  <a class="callout" href="#academia"><img loading="lazy" alt="" src="media/academia/suporte.webp"><img loading="lazy" alt="" src="media/pratica/cena.webp"><div class="grow"><strong>Academia · formação ampliada</strong><span>Primeira semana, 31 aulas avançadas, pesquisa, laboratório 3D e glossário</span></div><b>Ver plano</b></a>
  <a class="callout" href="#praticas"><img loading="lazy" alt="" src="media/pratica/gesso.webp"><img loading="lazy" alt="" src="media/pratica/cor.webp"><div class="grow"><strong>Práticas de estúdio</strong><span>13 projetos · Da Lia da capa à pele realista, veículos e criaturas</span></div><b>Abrir práticas</b></a>
+ ${vizHome()}
  <div class="spread section"><h2>Trilha de aprendizado</h2>${progress()}</div><div class="grid">${M.map((m,i)=>{let a=group(i);return link(cover(i)+`<div class="in"><h3>${m.name}</h3><div class="meta">${ico('aulas',16)} ${a.length} aulas <i></i> ${m.level}</div>${bar(total(a),a.length)}</div>`,'#aulas/'+i,'card')}).join('')}</div>`
 }
 function entry(l){return link(`<span class="mono ${S.done[l.id]?'done':''}">${S.done[l.id]?ico('check',17):num(l.id+1)}</span><span class="grow">${esc(l.title)}</span>${S.fav[l.id]?ico('save',16,true):''}<small>${l.mins} min</small>`,'#aula/'+l.id,'entry '+(where==='aula'&&idx===l.id?'current':''))}
@@ -90,7 +94,8 @@ function stepReference(lesson,p){
 function referenceImage(lesson,q){
  const step=lesson.steps[q],img=step.image||lesson.image;
  const caption=step.checkpoint?'Blender · Aula '+num(lesson.id+1)+' · Passo '+(q+1)+' · '+step.heading:step.image?'Apoio visual · Passo '+(q+1)+' · '+(step.heading||lesson.title):'Referência geral da aula · '+lesson.title;
- return `<small>${esc(caption)}</small><button class="art" data-act="zoom" data-val="${esc(img)}" aria-label="Ampliar referência"><img alt="${esc(caption)}" src="${esc(img)}"><span>${ico('zoom')}</span></button>${step.checkpoint?dl(step.checkpoint,'Baixar passo '+(q+1)+' · .blend'):''}`;
+ return `<small>${esc(caption)}</small><button class="art" data-act="zoom" data-val="${esc(img)}" aria-label="Ampliar referência"><img alt="${esc(caption)}" src="${esc(img)}"><span>${ico('zoom')}</span></button>${step.checkpoint?dl(step.checkpoint,'Baixar passo '+(q+1)+' · .blend'):''}
+ ${step.extraView?'<details class="tip"><summary>Outra vista deste estudo</summary><div class="list">'+vizPic(step.extraView,step.legend)+'<small>'+esc(step.legend)+'</small></div></details>':step.visual?'<small>'+esc(step.visual)+' · '+esc(step.legend)+'</small>':''}`;
 }
 function changeReference(button,q){
  const lesson=L[idx];
@@ -202,8 +207,8 @@ function drillQueue(){
  <p>Refaça a tarefa de memória. Abra o passo para conferir e registrar sua nova tentativa.</p>
  ${list.map(([id,d])=>{
  const [i,j]=id.split('-').map(Number),st=L[i].steps[j];
- return `<details class="tip"><summary>${num(i+1)}.${j+1} · ${esc(st.heading)} · ${d.due<=Date.now()?'Hoje':new Date(d.due).toLocaleDateString('pt-BR')}</summary>
- <div class="list"><p>${rich(st.exercise)}</p>${act('Abrir passo','repeatDrill','small',id)}</div></details>`;
+ return `<details class="tip"><summary>${num(i+1)}.${j+1} · ${esc(st.heading||L[i].title)} · ${d.due<=Date.now()?'Hoje':new Date(d.due).toLocaleDateString('pt-BR')}</summary>
+ <div class="list"><p>${rich(recallPrompt(L[i],j))}</p>${act('Abrir passo','repeatDrill','small',id)}</div></details>`;
  }).join('')}</section>`;
 }
 function inspectionHTML(){
@@ -215,6 +220,21 @@ function inspectionHTML(){
  <p>Sem instalar nada, use N › Item para medidas. Em Edit Mode, use Select › Select All by Trait › Non-Manifold para investigar aberturas. Veja também a aula 11.</p></div></details>`;
 }
 
+let recallMode=false;
+function recallPrompt(l,j){
+ const s=l.steps[j];
+ return s.exercise||('Tente reproduzir este resultado no seu arquivo. '+s.check);
+}
+function recallCard(l,j){
+ const st=l.steps[j];
+ return `<section class="stack"><h2>Treino de memória</h2>
+ <p class="read">${rich(recallPrompt(l,j))}</p>
+ <p class="sub">Parta da versão anterior. Antes de abrir a pista, escolha a operação e antecipe o efeito. Se este for o primeiro contato com a técnica, use o passo guiado.</p>
+ <details class="tip" id="drillHelp"><summary>Ver pista e explicação</summary>
+ <p>${rich(st.fix||st.alt)}</p><details class="tip"><summary>Conferir o passo guiado</summary><p>${rich(st.do)}</p><p>${rich(st.check)}</p></details></details>
+ <div class="row">${act('Rever amanhã','drill','small',1)}${act('Refiz sem guia','drill','small',2)}</div>
+ <small id="drillState" role="status">${drillStatus(l.id+'-'+j)}</small></section>`;
+}
 function study(){
  let l=L[idx],m=M[l.mod],a=group(l.mod),p=S.step[idx]??0,n=l.steps.length,s=l.steps[p],end=p===n,bench=lessonBench(idx,p);
  S.last=idx;S.step[idx]=p;save();
@@ -224,7 +244,8 @@ function study(){
  <section class="panel stack" id="stage">
  <div class="spread"><span class="tagline">${end?'Prática independente':'Passo '+(p+1)+' de '+n}</span>${act('Onde clicar?','layout','plain')}</div>
  <div class="segments">${[...l.steps,{}].map((step,j)=>`<button type="button" title="${j===n?'Desafio':'Passo '+(j+1)}" aria-label="${j===n?'Desafio':'Passo '+(j+1)}" data-act="step" class="${j<p?'seen':j===p?'here':''}" data-val="${j}"></button>`).join('')}</div>
- ${!end?`${s.heading?'<h2>'+esc(s.heading)+'</h2>':''}<p class="read">${rich(s.do)}</p>
+ ${!end?act(recallMode?'Voltar ao passo guiado':'Tentar de memória','recall','small'):''}
+ ${!end?recallMode?recallCard(l,p):`${s.heading?'<h2>'+esc(s.heading)+'</h2>':''}<p class="read">${rich(s.do)}</p>
  ${idx===0&&p<2?mapHTML():''}
  ${bench!==undefined?benchHTML(bench):stepReference(l,p)}
  ${l.video?`<div class="spread"><small>Estudo de referência · ${fileNames[videos.indexOf(l.video.slice(6,-4))]||'Movimento'}</small>${act(ico('video')+'Ver movimento','movie','small',l.video)}</div>`:''}
@@ -233,7 +254,7 @@ function study(){
  <details class="tip"><summary>Não consegui. O que posso tentar?</summary><p>${rich(s.alt)}</p></details>`:
  `<h2>Agora, sem copiar</h2><p class="read">${rich(l.challenge)}</p>${delivery(l)}${idx===0?firstBuild():""}${reviewLabels.map((label,j)=>`<label class="check"><input type="checkbox" data-test="${j}" ${(S.test[idx]||[])[j]?'checked':''} ${S.done[idx]?'disabled':''}>${label}</label>`).join('')}${S.done[idx]?act('Reabrir para praticar','reopen','plain'):'<small>Confirme os três itens para concluir.</small>'}`}
  <div class="spread">${p?act('Voltar','step','',p-1):idx?link('Aula anterior','#aula/'+(idx-1),'btn small'):''}${!end?act(p+1<n?'Próximo passo':'Fazer desafio','step','primary',p+1):S.done[idx]?link(idx<L.length-1?'Próxima aula':'Ver meu caderno',idx<L.length-1?'#aula/'+(idx+1):'#caderno','btn primary'):'<button data-act="finish" id="finish" class="primary">Concluir aula</button>'}</div></section>
- ${practiceLink(l)}${toolsFor(l)}${academyLinks(l)}
+ ${caseLink(l)}${projectBanner(l.mod)}${vizLabs(idx)}${practiceLink(l)}${toolsFor(l)}${academyLinks(l)}
  <section class="panel stack">${notesField(l)}</section>
  <section id="materials" class="stack"><h2>Materiais da aula</h2>${l.steps[0].checkpoint?inspectionHTML():''}${idx===0?'<p>Comece pelo Blender 4.5 LTS e use o mapa de teclas padrão. Você pode estudar tudo com mouse e teclado. Não precisa saber desenhar.</p>':''}
  ${links.length?'<div class="box stack"><p>Abra uma cópia para comparar com seu trabalho. Os estudos mostram técnicas específicas e podem diferir da sua etapa.</p>'+links.map(fileLink).join('')+'</div>':''}
@@ -241,13 +262,13 @@ function study(){
  <div class="twocol">${l.refs.map(ref).join('')}</div></section>
  </div><aside class="stack"><section class="panel stack"><span class="tagline">Módulo ${num(l.mod+1)}</span><h3>${m.name}</h3>${bar(total(a),a.length)}<small>${total(a)} de ${a.length} concluídas</small><div>${a.map(entry).join('')}</div><div class="hint"><strong>Entrega do módulo</strong>${m.test}</div></section><div class="panel list">${act(ico('caderno')+'Anotar uma dúvida','notear') }${act(ico('biblioteca')+'Materiais da aula','materials') }${link(ico('atalhos')+'Treinar atalhos','#atalhos','btn')}</div></aside></div>`;
  $('#note').oninput=e=>{S.notes[idx]=e.target.value;save();$('#saved').textContent=local?'Anotação salva neste navegador':'Faça um backup no Caderno'};
- if(!end&&bench!==undefined)meshViewer();
+ if(!end&&!recallMode&&bench!==undefined)meshViewer();
  valid();
 }
 function valid(){if($('#finish'))$('#finish').disabled=![0,1,2].every(j=>S.test[idx]?.[j])}
 function gotoStep(p){if(!Number.isInteger(p)||p<0||p>L[idx].steps.length)return;S.step[idx]=p;study();$('#stage').scrollIntoView({block:'start'})}
 function finish(){if($('#finish')?.disabled)return;S.done[idx]=Date.now();S.due[idx]=Date.now()+2*day;save();study();let l=L[idx],a=group(l.mod),complete=total(a)===a.length;
- pop(complete?'Módulo concluído':'Aula concluída',`<div class="stack">${progress()}<h3>${esc(l.title)}</h3><p>${complete?'Antes de avançar, confira a entrega do módulo. '+M[l.mod].test:'Daqui a dois dias, tente o desafio de memória. Ele aparecerá no Caderno.'}</p>${idx<L.length-1?link('Próxima aula · '+L[idx+1].title,'#aula/'+(idx+1),'btn primary'):link('Rever minha produção','#caderno','btn primary')}${act('Parar por hoje','close')}</div>`)}
+ pop(complete?'Módulo concluído':'Aula concluída',`<div class="stack">${progress()}<h3>${esc(l.title)}</h3><p>${complete?'Antes de avançar, confira a entrega do módulo. '+M[l.mod].test:'Daqui a dois dias, tente o desafio de memória. Ele aparecerá no Caderno.'}</p>${idx<L.length-1?link('Próxima aula · '+L[idx+1].title,'#aula/'+(idx+1),'btn primary'):link('Rever minha produção','#caderno','btn primary')}${complete?link('Testar o módulo no Estúdio',newUrl(l.mod),'btn'):''}${act('Parar por hoje','close')}</div>`)}
 
 
 function gallery(kind){let lia=kind==='lia',pics=lia?['base','corpo','perfil','costas','avental','rosto','reacao'].map(x=>'media/lia/lia-'+x+'.jpg'):[1,2,3,4,5,6].map(x=>'media/vigia/vigia'+x+'.jpg');return `<details class="box"><summary>${ico('zoom')} Referências · ${lia?'Lia':'O Vigia'}</summary><div class="inner twocol">${pics.map((pic,i)=>`<button class="art" data-act="zoom" data-val="${pic}"><img src="${pic}" loading="lazy" alt="${lia?['Volumes','Corpo','Perfil','Costas','Uniforme','Rosto','Reação'][i]:'Estudo '+(i+1)}"><span>${ico('zoom')}</span></button>`).join('')}</div></details>`}
@@ -290,13 +311,13 @@ function notes(){
  main.innerHTML=`<div class="column"><div class="spread">${heading('Área de estudo','Meu caderno','Guarde o que aprendeu e volte aos exercícios sem consultar as instruções.')}${progress()}</div>
  <div class="panel stack"><h3>${S.last===null?'Seu primeiro exercício':'Continuar de onde parei'}</h3>${entry(L[resume()])}<div class="row">${link(S.last===null?'Começar aula':'Abrir aula','#aula/'+resume(),'btn primary')}${act('Minha rotina','perfil')}</div></div>
  <div class="stack"><h2>Revisões · ${ready.length} para hoje</h2>${!due.length?'<p>Conclua uma aula para agendar o primeiro desafio em dois dias.</p>':due.map(l=>`<details class="box"><summary><span class="grow">${l.title}</span><small>${S.due[l.id]<=Date.now()?'Revisar hoje':new Date(S.due[l.id]).toLocaleDateString('pt-BR')}</small></summary><div class="inner stack"><p>${rich(l.challenge)}</p><details class="tip"><summary>Conferir o resultado</summary><p>${rich(l.test)}</p></details><div class="row">${act('Consegui · rever em 7 dias','passed','small',l.id)}${act('Repetir amanhã','failed','small',l.id)}${link('Voltar à aula','#aula/'+l.id,'btn small')}</div></div></details>`).join('')}</div>
- ${drillQueue()}${practiceNotes()}<section class="stack"><h2>Anotações</h2>${logged.map(l=>`<div class="box list">${entry(l)}<p style="white-space:pre-wrap">${esc(S.notes[l.id])}</p></div>`).join('')||'<p>Escreva suas dúvidas no campo de notas de cada aula. Elas aparecerão aqui.</p>'}</section>
+ ${caseNotebook()}${studioNotebook()}${monthNotebook()}${drillQueue()}${practiceNotes()}<section class="stack"><h2>Anotações</h2>${logged.map(l=>`<div class="box list">${entry(l)}<p style="white-space:pre-wrap">${esc(S.notes[l.id])}</p></div>`).join('')||'<p>Escreva suas dúvidas no campo de notas de cada aula. Elas aparecerão aqui.</p>'}</section>
  <section class="stack"><h2>Aulas salvas</h2>${marked.map(entry).join('')||'<p>Use o marcador no alto de uma aula para guardá-la.</p>'}</section>
  <div class="panel stack"><h3>Progresso e backup</h3><p>O registro fica no navegador deste dispositivo. Antes de apagar os dados do site ou trocar de computador, baixe o backup e importe no novo navegador. Guarde seus arquivos .blend separadamente.</p><div class="row">${act(ico('download')+'Baixar backup','backup')}${act('Importar backup','load')}${act('Exportar resumo','txt')}</div><input type="file" hidden id="restore" accept=".json,application/json"></div></div>`;
- $('#restore').onchange=restore;
+ $('#restore').onchange=restore;listenMonth();
 }
 function download(name,type,content){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
-function exportText(){download('Caderno-DIEP.txt','text/plain;charset=utf-8','ATELIÊ 3D · DIEP\n'+total(L)+' de '+L.length+' aulas concluídas\n\n'+practiceText()+L.filter(l=>S.notes[l.id]||l.id in S.step||S.fav[l.id]).map(l=>[num(l.id+1)+' · '+l.title,S.done[l.id]?'Concluída':'Em estudo','Critério de entrega · '+l.test,S.notes[l.id]||''].join('\n')).join('\n\n'))}
+function exportText(){download('Caderno-DIEP.txt','text/plain;charset=utf-8','ATELIÊ 3D · DIEP\n'+total(L)+' de '+L.length+' aulas concluídas\n\n'+caseText()+studioAllText()+practiceText()+L.filter(l=>S.notes[l.id]||l.id in S.step||S.fav[l.id]).map(l=>[num(l.id+1)+' · '+l.title,S.done[l.id]?'Concluída':'Em estudo','Critério de entrega · '+l.test,S.notes[l.id]||''].join('\n')).join('\n\n'))}
 // Tanto a importação como a inicialização usam a estrutura v1.
 function readNotebook(a){
  const b=blank();
@@ -315,16 +336,19 @@ function readNotebook(a){
  if(Array.isArray(a.quiz))b.quiz=a.quiz.filter(t=>typeof t==='string'&&/^\d+ de \d+ acertos$/.test(t)).slice(-20);
  for(const l of L)l.steps.forEach((st,j)=>{
   const id=l.id+'-'+j, record=a.drills?.[id];
-  if(st.exercise && record && typeof record==='object' && [1,2].includes(record.state) && Number.isSafeInteger(record.due) && record.due>0 && record.due<=8640000000000000)b.drills[id]={state:record.state,due:record.due};
+  if(st.check && record && typeof record==='object' && [1,2].includes(record.state) && Number.isSafeInteger(record.due) && record.due>0 && record.due<=8640000000000000)b.drills[id]={state:record.state,due:record.due};
  });
  b.practice=safePractice(a.practice);
+ b.studio=safeStudio(a.studio);
+ b.cases=cleanCases(a.cases);
+ if(Number.isInteger(a.route)&&routes[a.route])b.route=a.route;
  return b;
 }
 let restoreData;
 async function restore(e){
  let f=e.target.files[0];if(!f)return;
  try{if(f.size>10000000)throw Error();let b=readNotebook(JSON.parse(await f.text()));
- restoreData=b;pop('Usar este backup?',`<div class="stack"><p>O arquivo contém ${Object.keys(b.done).length} aulas concluídas. A importação substitui o caderno atual deste navegador.</p>${act('Substituir meu caderno','replace','primary')}${act('Cancelar','close')}</div>`)
+ restoreData=b;pop('Usar este backup?',`<div class="stack"><p>O arquivo contém ${Object.keys(b.done).length} aulas concluídas. Há ${Object.keys(b.studio).length} projetos autorais com registro. A importação substitui o caderno atual deste navegador. Baixe antes uma cópia do seu progresso.</p>${act('Substituir meu caderno','replace','primary')}${act('Cancelar','close')}</div>`)
  }catch{notice('Backup inválido. Escolha um arquivo JSON exportado pelo Ateliê.')}e.target.value='';
 }
 
@@ -349,7 +373,7 @@ document.addEventListener('click',e=>{
  case 'eye':$('#eyeText').textContent=eyeTxt[n];$('#eyeView').src='media/olho'+n+'.webp';b.parentElement.querySelectorAll('button').forEach(el=>el.classList.toggle('selected',el===b));break;
  case 'drill':{
   const j=S.step[idx],id=idx+'-'+j;
-  if(!L[idx]?.steps[j]?.exercise)break;
+  if(!L[idx]?.steps[j]?.check)break;
   if(!n)delete S.drills[id];
   else S.drills[id]={state:n,due:Date.now()+(n===1?1:7)*day};
   save();$('#drillState').innerHTML=drillStatus(id);
@@ -358,7 +382,8 @@ document.addEventListener('click',e=>{
  }
  case 'repeatDrill':{
   const [target,j]=v.split('-').map(Number);
-  if(!L[target]?.steps[j]?.exercise)break;
+  if(!L[target]?.steps[j]?.check)break;
+  recallMode=true;
   S.step[target]=j;save();location.hash='#aula/'+target;break
  }
  case 'refStep':changeReference(b,n);break;
@@ -371,6 +396,7 @@ document.addEventListener('click',e=>{
   break
  }
  case 'boxAnswer':$('#boxResult').textContent=n===-2?'Isso! De X = 2 até X = 0, o deslocamento é −2 m. Faça a mudança no Blender e confira pela frente.':n===0?'Zero é a posição de chegada. Quanto falta percorrer a partir de X = 2?':'Com +2 m a caixa iria para a direita, até X = 4. Tente o sentido oposto.';break;
+ case 'recall':recallMode=!recallMode;gotoStep(S.step[idx]);break;
  case 'step':gotoStep(n);break;case 'fav':S.fav[idx]=!S.fav[idx];save();b.innerHTML=ico('save',17,S.fav[idx])+(S.fav[idx]?'Salva':'Salvar aula');b.classList.toggle('selected',S.fav[idx]);break;
  case 'materials':case 'external':$('#'+t).scrollIntoView();break;case 'notear':$('#note').focus();break;
  case 'finish':finish();break;case 'reopen':delete S.done[idx];delete S.test[idx];delete S.due[idx];gotoStep(0);break;
@@ -390,7 +416,11 @@ document.addEventListener('keydown',e=>{
  if(dlg.open||e.metaKey||e.ctrlKey||e.altKey||e.repeat||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
  if(where==='atalhos'&&quiz&&quiz.i<quiz.ids.length&&/^[abcd]$/i.test(e.key))answer(quiz.opts[e.key.toLowerCase().charCodeAt(0)-97]);
 });
-async function init(){const response=await fetch('curso.json');if(!response.ok)throw Error('Falha ao carregar curso.json');let data=await response.json();L=data.lessons;M=data.mods;R=data.refs;W=data.work;
+async function init(){
+ let data;
+ if(location.protocol==='file:')data=localCourse;
+ else{const response=await fetch('curso.json');if(!response.ok)throw Error('Falha ao carregar curso.json');data=await response.json();}
+ L=data.lessons;M=data.mods;R=data.refs;W=data.work;
  S=blank();
  try{
   const old=localStorage.getItem(key);
@@ -470,14 +500,14 @@ function practice(){
  if(!W[idx]){
  main.innerHTML=`<div class="column"><div class="spread">${heading('Oficinas avançadas','Práticas de estúdio','Construa em uma cena vazia, compare com a referência e responda a uma mudança de direção. As horas são estimativas por projeto.')}<div class="meta">${W.filter((_,i)=>S.practice[i]?.done).length} de ${W.length} revisadas</div></div>
  <div class="desk"><div class="column">${compareBox('capa')}</div><div class="column"><div class="list"><div class="tagline">Projeto em destaque</div><h2>A Lia da capa</h2><p>O visual combina planos facetados, tons de pele pintados e luz de recorte. Estude a expressão da capa e reconstrua a personagem com sua própria malha.</p><p class="sub">A ilustração original guia o trabalho. O novo busto editável é uma interpretação em 3D para o plano do rosto. As mechas, o queixo e a perspectiva ainda diferem.</p></div><div class="list">${link('Começar pela semelhança','#praticas/0','btn primary')}${act(ico('video')+'Ver a virada · 3 s','movie','','media/pratica/virada.mp4')}${dl('files/Lia_Retrato.blend','Lia_Retrato.blend')}</div><a href="#caderno" class="link orange">${ico('caderno')} Ver avaliações no Caderno</a></div></div>
- <h2>Projetos de prática</h2><div class="workgrid">${W.map(workThumb).join('')}</div><div class="box list"><h3>Como ler as imagens</h3><p>As capas, a prancha em três vistas, o homem e o cão são ilustrações geradas para orientar o olhar. Os estudos de Lia, máscaras, carro e a virada foram renderizados em 3D. Use as ilustrações para estudar o acabamento. Compare o retrato e a anatomia com referências reais autorizadas.</p></div></div>`;setupCompare();return}
+ ${projectBanner()}<h2>Projetos de prática</h2><div class="workgrid">${W.map(workThumb).join('')}</div><div class="box list"><h3>Como ler as imagens</h3><p>As capas, a prancha em três vistas, o homem e o cão são ilustrações geradas para orientar o olhar. Os estudos de Lia, máscaras, carro e a virada foram renderizados em 3D. Use as ilustrações para estudar o acabamento. Compare o retrato e a anatomia com referências reais autorizadas.</p></div></div>`;setupCompare();return}
  const w=W[idx],state=S.practice[idx]??={checked:[],ratings:[],note:'',done:false};save();
  let gallery=sets[w.view].split(' ');
  main.innerHTML=`<div class="column"><div class="path">${link('Práticas de estúdio','#praticas')} / ${num(idx+1)} · ${w.family}</div>
  ${heading('Projeto '+num(idx+1)+' · '+w.time,w.title,w.goal)}
  <div class="desk"><div class="column"><div class="list" id="board">${compareBox(w.view)}
  <div class="imagebar">${gallery.map(k=>`<button data-act="zoom" data-val="${filePic(k)}" class="thumb"><img loading="lazy" src="${filePic(k)}" alt=""><small>${pics[k]}</small></button>`).join('')}</div></div>
- <div class="panel stack"><h3>Pedido de entrega</h3><p>${w.test[0]}</p><div class="hint"><strong>Mudança de direção</strong>${w.test[1]}</div></div>
+ ${idx===9?vizLab("cao"):idx<5?vizLab("lia"):""}<div class="panel stack"><h3>Pedido de entrega</h3><p>${w.test[0]}</p><div class="hint"><strong>Mudança de direção</strong>${w.test[1]}</div></div>
  <div class="panel stack"><h3>Revisão da prática</h3><p class="sub">Dê 0 quando faltar prova, 1 se conseguiu com ajuda e 2 quando souber refazer e demonstrar. Os critérios são de autoavaliação. Procure também uma crítica externa. Marque todas as etapas, anote uma evidência e atinja 8/10 sem zeros para registrar a revisão.</p>
  ${criteria.map((c,j)=>`<div class="spread"><span>${c}</span><div class="row score">${[0,1,2].map(n=>`<button aria-label="${c} · ${n}" data-rating="${j}" data-n="${n}">${n}</button>`).join('')}</div></div>`).join('')}
  <label for="evidence">Evidências, revisão e dúvidas</label><textarea id="evidence" placeholder="Arquivo e quadro, alteração pedida, o que falhou e qual teste mostrou a correção…">${esc(state.note)}</textarea><div class="success" id="feedback" aria-live="polite"></div>${act(state.done?'Reabrir prática':'Registrar revisão','completeWork','primary')}<small>Salvo neste navegador. Use o backup do Caderno ao trocar de dispositivo.</small></div>
@@ -542,6 +572,7 @@ const glossary=[
 function academy(){
  main.innerHTML=`<div class="column">
  ${heading('Formação profissional','Plano de formação','Comece sem experiência. Faça um projeto novo, traga evidência e revise. A trilha ampliada preserva as aulas e seu progresso anterior.')}
+ ${productionBanner()}${projectBanner()}
  <section class="panel stack"><h2>Comece hoje · primeira semana</h2><p>Use o Blender 4.5 LTS com as teclas padrão. Sessões de 25–60 minutos em dias úteis e uma prática maior quando tiver tempo. Não precisa comprar curso ou add-on antes de começar.</p>
  <div class="list">${[['Dia 1','Navegue, salve e empilhe três caixas',0],['Dia 2','Mover, girar, escalar',1],['Dia 3','Construa o primeiro banco',2],['Dia 4','Cor e primeira imagem',3],['Dia 5','Refaça o banco sem guia e altere altura',2],['Dia 6','Cadeira com suas medidas',4],['Dia 7','Revisão de memória e anote um erro',0]].map(([d,t,id])=>link('<span class="mono">'+d+'</span><span class="grow">'+t+'</span><small>'+L[id].title+'</small>','#aula/'+id,'entry')).join('')}</div>
  <div class="row">${link(ico('play',16,true)+'Iniciar ou retomar','#aula/'+resume(),'btn primary')}${link('Treino de atalhos','#atalhos','btn')}</div>
@@ -600,6 +631,7 @@ function cubeTarget(control){
 }
 let meshRequest;
 function loadMeshes(){
+ if(location.protocol==='file:')return Promise.resolve(localMeshes);
  if(!meshRequest)meshRequest=fetch('media/academia/malhas.json').then(r=>{
   if(!r.ok)throw Error('malhas.json');
   return r.json();
